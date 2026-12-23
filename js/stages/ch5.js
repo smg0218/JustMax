@@ -8,9 +8,9 @@ export default [
     setup(s) { s.hintSlot = document.createElement('div'); s.gauge({ parent: s.hintSlot, y: 45, len: .7 }); } },
 
   { title: '짝 맞추기', sub: '값이 같은 것끼리 짝지으세요.',
-    hints: ['카드 두 장을 뒤집어 같은 값이면 남습니다. 표기는 다를 수 있습니다.', '½은 50%, ¼은 25%, ⅕은 20%, ¾은 75%, 1은 100%, 0은 0%입니다.'],
+    hints: ['카드 두 장을 뒤집어 같은 값이면 남습니다. 표기는 다를 수 있습니다.', '1/2은 50%, 1/4은 25%, 1/5은 20%, 3/4은 75%, 1은 100%, 0은 0%입니다.'],
     setup(s) {
-      const F = ['½', '20%', '1', '¾', '0%', '25%', '⅕', '50%', '0', '¼', '100%', '75%'], V = [50, 20, 100, 75, 0, 25, 20, 50, 0, 25, 100, 75];
+      const F = ['1/2', '20%', '1', '3/4', '0%', '25%', '1/5', '50%', '0', '1/4', '100%', '75%'], V = [50, 20, 100, 75, 0, 25, 20, 50, 0, 25, 100, 75];
       const box = s.el('div', 'at', { x: 50, y: 59 }); box.style.cssText += ';width:min(92%,440px);height:74%;display:grid;grid-template-columns:repeat(3,1fr);gap:10px';
       const ok = new Set(); let open = [], lock = false;
       const cs = F.map((_, i) => { const b = s.el('button', 'cell', {}, box); b.style.cssText = 'position:static;font-size:30px'; s.on(b, 'click', () => {
@@ -53,7 +53,11 @@ export default [
   { title: '양보', sub: '하나를 올리면 다음 하나가 절반만큼 물러납니다.',
     hints: ['끝이 없어 보이지만 물러나는 폭이 계속 줄어듭니다.', '위, 가운데, 아래 순서로 끝까지 올리기를 몇 바퀴 반복하세요.'],
     setup(s) {
-      const gs = [0, 1, 2].map(i => s.gauge({ y: 40 + i * 22, len: .76, filter: (v, d, g) => { const w = clamp(v, 0, 100), o = gs[(i + 1) % 3]; if (w > g.v) o.set(o.v - (w - g.v) / 2); return v; } }));
+      let base = 0, other = 0;
+      const gs = [0, 1, 2].map(i => s.gauge({ y: 40 + i * 22, len: .76, 
+        onGrab: g => { base = g.v; other = gs[(i + 1) % 3].v; },
+        // 한 번 끌어올린 양의 절반(내림)만큼 다음 게이지가 물러난다. 내림이라 언젠가는 끝난다.
+        filter: (v, d, g) => { const o = gs[(i + 1) % 3]; if (!g.dragging) { base = g.v; other = o.v; } o.set(other - Math.floor(Math.max(0, clamp(v, 0, 100) - base) / 2)); return v; } }));
     } },
 
   { title: '끝이 끝이 아니다', sub: '제일 큰 값에서 손을 떼세요.',
@@ -75,18 +79,18 @@ export default [
   { title: '기억의 길', sub: '길은 잠깐만 보여 드립니다.',
     hints: ['틀리면 길을 다시 보여 줍니다. 두세 칸씩 끊어서 외우세요.', '0에서 위로 2, 오른쪽 2, 아래 1, 오른쪽 2, 위로 3, 왼쪽 3, 위로 1, 오른쪽 4입니다.'],
     setup(s) {
-      const N = 6, path = [30, 24, 18, 19, 20, 26, 27, 28, 22, 16, 10, 9, 8, 7, 1, 2, 3, 4, 5]; let k = 1, show = 2.8;
-      const box = s.el('div', 'at', { x: 50, y: 59 }); box.style.cssText += `;width:min(92%,62vh,480px);aspect-ratio:1;display:grid;grid-template-columns:repeat(${N},1fr);gap:6px`;
+      const N = 6, path = [30, 24, 18, 19, 20, 26, 27, 28, 22, 16, 10, 9, 8, 7, 1, 2, 3, 4, 5]; const SHOW = 3.6; let k = 1, show = SHOW;
+      const box = s.el('div', 'at', { x: 50, y: 59 }); box.style.cssText += `;width:min(92%,62vh,480px);aspect-ratio:1;display:grid;grid-template:repeat(${N},1fr)/repeat(${N},1fr);gap:6px`;
       const cs = [...Array(36)].map((_, i) => { const e = s.el('div', 'cell', {}, box); e.style.cssText = 'position:static;display:grid;place-items:center;pointer-events:none'; e.dataset.i = i; return e; });
-      const draw = () => cs.forEach((e, i) => { const j = path.indexOf(i); e.classList.toggle('on', show > 0 ? j >= 0 : j >= 0 && j < k); e.textContent = i === 30 ? '0' : i === 5 ? '100' : ''; });
-      s.tick(dt => { if (show > 0 && (show -= dt) <= 0) draw(); });
+      const draw = () => cs.forEach((e, i) => { const j = path.indexOf(i); e.classList.toggle('on', show > 0 ? j >= 0 && j < (SHOW - show) / .1 + 1 : j >= 0 && j < k); e.textContent = i === 30 ? '0' : i === 5 ? '100' : ''; });
+      s.tick(dt => { if (show > 0) { show -= dt; draw(); } });
       const at = p => {
         const r = box.getBoundingClientRect(), o = s.root.getBoundingClientRect(), x = Math.floor((p.x + o.left - r.left) / r.width * N), y = Math.floor((p.y + o.top - r.top) / r.height * N);
         if (x < 0 || y < 0 || x >= N || y >= N || show > 0) return;
         const i = y * N + x; if (path.indexOf(i) >= 0 && path.indexOf(i) < k) return;
         if (i === path[k]) { k++; sfx.tick(k / path.length); draw(); return; }
         cs[i].classList.add('bad'); s.after(500, () => cs[i].classList.remove('bad'));
-        sfx.bad(); s.toast('길이 아닙니다. 다시 보세요.'); k = 1; show = 2.8; draw(); return false;
+        sfx.bad(); s.toast('길이 아닙니다. 다시 보세요.'); k = 1; show = SHOW; draw(); return false;
       };
       let pr;
       s.drag(box, { start: p => { pr = p; return at(p); }, move: p => { const n = Math.ceil(Math.hypot(p.x - pr.x, p.y - pr.y) / 10), a = pr; pr = p; for (let i = 1; i <= n; i++) if (at({ x: a.x + (p.x - a.x) * i / n, y: a.y + (p.y - a.y) * i / n }) === false) return false; } });
@@ -96,15 +100,20 @@ export default [
   { title: '무단횡단', sub: '치이면 0부터입니다.',
     hints: ['세 차선 사이에는 서 있을 자리가 있습니다.', '숫자 38 근처와 62 근처가 안전합니다. 한 차선씩 끊어서 건너세요.'],
     setup(s) {
-      const g = s.gauge({ y: 58, len: .84, size: 38 });
-      [[25, 2.6, 0], [50, 2.1, 1], [75, 1.75, 2.2]].forEach(([p, T, o]) => {
-        const lane = s.el('div', 'at', { x: 8 + p * .84, y: 58 }); lane.style.cssText += ';width:2px;height:62%;border-left:3px dashed var(--track);pointer-events:none';
-        const c = s.el('div', 'at', { x: 8 + p * .84, y: 58 }); c.style.cssText += ';width:26px;height:48px;border-radius:8px;background:var(--fill);pointer-events:none;z-index:3';
-        let t = o;
+      const g = s.gauge({ y: 58, len: .84, size: 38 }), GAP = 290, CAR = 84; let prev = 0;
+      const lanes = [[25, 170], [50, -215], [75, 260]].map(([p, speed], i) => {
+        const e = s.el('div', 'at lane', { x: 8 + p * .84, y: 58, html: `<i style="height:${CAR}px"></i>`.repeat(6) }); let t = i * .7;
+        const lane = { p, hit: false };
         s.tick(dt => {
-          t += dt; const y = 58 + 29 * Math.sin(t / T * 2 * Math.PI); c.style.top = y + '%';
-          if (g.v > 0 && Math.abs(g.v - p) / 100 * s.W * .84 < 27 && Math.abs(y - 58) / 100 * s.H < 38) { g.drop(); g.set(0); g.shake(); sfx.bad(); s.toast('쿵.'); }
+          t += dt; const h = e.offsetHeight, off = ((t * speed) % GAP + GAP) % GAP; lane.hit = false;
+          [...e.children].forEach((c, k) => { const y = off + (k - 1) * GAP; c.style.transform = `translateY(${y}px)`; if (Math.abs(y + CAR / 2 - h / 2) < CAR / 2 + 15) lane.hit = true; });
         });
+        return lane;
+      });
+      s.tick(() => {
+        const r = 27 / (s.W * .84) * 100, lo = Math.min(prev, g.v), hi = Math.max(prev, g.v); // 한 프레임에 지나간 구간 전체를 본다
+        if (g.v > 0 && lanes.some(l => l.hit && lo < l.p + r && hi > l.p - r)) { g.drop(); g.set(0); g.shake(); sfx.bad(); s.toast('쿵.'); }
+        prev = g.v;
       });
     } },
 
@@ -113,14 +122,14 @@ export default [
     setup(s) {
       s.title.style.cssText = 'color:transparent;background:linear-gradient(90deg,var(--fill) calc(var(--p)*100%),var(--ink) 0);-webkit-background-clip:text;background-clip:text';
       s.scrub(s.title, { px: 200, label: '제목' });
-      s.scrub(s.counterEl, { px: () => s.counterEl.offsetWidth, label: '카운터' });
+      s.scrub(s.counterEl, { px: () => s.counterEl.offsetWidth * .8, label: '카운터' });
       const o = { size: 44, ends: ['', ''] };
       s.gauge({ ...o, x: 32, y: 28, len: .44, angle: 180 });
       s.gauge({ ...o, x: 32, y: 40, len: .44, value: 50, filter: (v, d, g) => g.v - d });
       s.gauge({ ...o, x: 32, y: 53, len: .44, size: 66, filter: (v, d, g) => g.v + d * .25 });
       let hold = 0;
       const l = s.gauge({ ...o, x: 32, y: 67, len: .44, onRelease: () => { hold = 8; } });
-      s.tick(dt => { if (l.dragging) return; if (hold > 0) hold -= dt; else if (l.v > 0) l.set(l.v - 40 * dt); });
+      s.tick(dt => { if (l.dragging) return; if (hold > 0) hold -= dt; else if (l.v > 0) l.set(l.v - 40 * dt); l.el.classList.toggle('warn', hold > 0 && hold < 3); });
       s.gauge({ ...o, x: 68, y: 47, len: .38, angle: -90 });
       let y = 48, v = 14;
       const m = s.gauge({ ...o, x: 86, y, len: .3, angle: -90 });
@@ -135,14 +144,14 @@ export default [
     hints: ['게이지는 99에서 멈춥니다. 화면의 다른 것들도 게이지일지 모릅니다.', '글자 J·U·S·T·M·A·X를 하나씩 위로 끌어 채우고, 구석의 버전 숫자를 오른쪽으로 끌어 1.0.0으로 만든 다음 게이지를 끝까지 올리세요.'],
     setup(s) {
       const parts = [], word = s.el('div', 'at', { x: 50, y: 43 });
-      word.style.cssText += ';width:96%;display:flex;justify-content:center;gap:.03em;font:min(23vw,22vh,210px)/.95 var(--display)';
+      word.style.cssText += ';width:96%;display:flex;justify-content:center;gap:.03em;font:min(20.5vw,22vh,200px)/.95 var(--display)';
       [...'JustMax'].forEach((c, i) => {
         const e = s.el('span', '', { text: c }, word);
-        e.style.cssText = `color:transparent;background:linear-gradient(0deg,var(--fill) calc(var(--p)*100%),var(--ink) 0);-webkit-background-clip:text;background-clip:text;${i === 4 ? 'margin-left:.12em' : ''}`;
+        e.style.cssText = `flex:none;color:transparent;background:linear-gradient(0deg,var(--fill) calc(var(--p)*100%),var(--ink) 0);-webkit-background-clip:text;background-clip:text;${i === 4 ? 'margin-left:.12em' : ''}`;
         parts.push(s.scrub(e, { axis: 'y', px: 110, label: `글자 ${c}` }));
       });
       const v = s.el('b', '', { x: 86, y: 95 }); v.style.cssText += ';padding:10px;font-size:18px;white-space:nowrap';
-      parts.push(s.scrub(v, { px: 120, label: '버전', draw: g => { const n = Math.floor(g.v); v.textContent = 'v' + String(n).padStart(3, '0').split('').join('.'); v.style.color = g.full ? 'var(--fill)' : ''; } }));
+      parts.push(s.scrub(v, { px: 120, axis: 'xy', label: '버전', draw: g => { const n = Math.floor(g.v); v.textContent = 'v' + String(n).padStart(3, '0').split('').join('.'); v.style.color = g.full ? 'var(--fill)' : ''; } }));
       let told = false;
       s.gauge({ y: 76, len: .8, size: 72, filter(n, d, g) {
         if (n < 99 || parts.every(p => p.full)) return n;

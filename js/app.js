@@ -72,24 +72,33 @@ function play(n) {
   $('#back').onclick = () => go('#stages');
   $('#retry').onclick = () => play(n);
   let sheet, level = 0;
-  const close = () => { sheet?.remove(); sheet = null; s.paused = false; };
-  s.closeHint = close;
+  const low = matchMedia('(max-height:430px)'), sync = () => s.pause(low.matches || (!!sheet && !s.hintSlot));
+  low.addEventListener('change', sync, { signal: s.signal });
+  const close = () => { sheet?.remove(); sheet = null; sync(); };
   $('#hint').onclick = () => {
     if (s.done) return;
     if (sheet) return close();
-    s.paused = true;
     sheet = document.createElement('div'); sheet.className = 'sheet';
     const draw = () => {
       sheet.innerHTML = `<h3>힌트</h3>${def.hints.slice(0, level + 1).map(h => `<p>${h}</p>`).join('')}<div class="slot" hidden></div>
         <div class="btns"><button id="hx">닫기</button>${level < def.hints.length - 1 ? '<button id="hm">힌트 더 보기</button>' : n < 50 ? '<button id="hs">이 스테이지 건너뛰기</button>' : ''}</div>`;
       sheet.querySelector('#hx').onclick = close;
       sheet.querySelector('#hm')?.addEventListener('click', () => { level++; draw(); });
-      sheet.querySelector('#hs')?.addEventListener('click', () => { store.skip(n); go('#stage-' + (n + 1)); });
-      if (s.hintSlot) { sheet.querySelector('.slot').hidden = false; sheet.querySelector('.slot').append(s.hintSlot); s.paused = false; }
+      const hs = sheet.querySelector('#hs'), born = performance.now();
+      let sure = 0;
+      // 연타로 넘어가지 않도록 잠깐 기다렸다가, 한 번 더 확인한다
+      hs?.addEventListener('click', () => {
+        const now = performance.now();
+        if (now - born < 600) return;
+        if (!sure) { sure = now; hs.textContent = '정말 건너뛰기'; return; }
+        if (now - sure > 400) { store.skip(n); go('#stage-' + (n + 1)); }
+      });
+      if (s.hintSlot) { sheet.querySelector('.slot').hidden = false; sheet.querySelector('.slot').append(s.hintSlot); }
     };
-    draw(); root.append(sheet); sheet.querySelector('#hx').focus({ preventScroll: true });
+    draw(); root.append(sheet); sync(); sheet.querySelector('#hx').focus({ preventScroll: true });
   };
-  s.on(window, 'keydown', e => { if (e.key === 'Escape') close(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') close(); }, { signal: s.signal });
+  sync();
   s.start(() => {
     store.clear(n); document.body.dataset.state = 'cleared';
     setTimeout(() => {

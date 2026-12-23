@@ -32,7 +32,7 @@ export default [
       [40, 62, 84].forEach(y => {
         let hold = 0;
         const g = s.gauge({ y, onRelease: () => { hold = 4; } });
-        s.tick(dt => { if (g.dragging) return; if (hold > 0) hold -= dt; else if (g.v > 0) g.set(g.v - 40 * dt); });
+        s.tick(dt => { if (g.dragging) return; if (hold > 0) hold -= dt; else if (g.v > 0) g.set(g.v - 40 * dt); g.el.classList.toggle('warn', hold > 0 && hold < 2); });
       });
     } },
 

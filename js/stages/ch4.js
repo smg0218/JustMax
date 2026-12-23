@@ -51,7 +51,7 @@ export default [
       draw();
     } },
 
-  { title: '균형', sub: '공을 MAX 칸 안에 1초간 세우세요.',
+  { title: '균형', sub: '막대 끝을 위아래로 기울여, 공을 MAX 칸에 1초간 세우세요.',
     hints: ['막대의 양 끝을 잡고 기울이면 공이 구릅니다. 떨어지면 처음부터입니다.', '살짝 기울여 천천히 굴리고, MAX 칸 직전에 반대로 기울여 멈추세요. 막대가 거의 수평이면 공이 섭니다.'],
     setup(s) {
       const bar = s.el('div', 'at', { x: 50, y: 58, html: '<div class="track" style="--s:60px;overflow:visible"><i style="position:absolute;left:80%;width:16%;top:0;bottom:0;background:var(--fill);border-radius:99px;display:grid;place-items:center;font:15px var(--display);color:var(--on)">MAX</i></div><div class="thumb" style="--s:48px;left:0;top:-23px;pointer-events:none"><span></span></div>' });
@@ -66,7 +66,7 @@ export default [
         if (p < 0 || p > 1) { p = .06; vel = 0; tilt = 0; sfx.bad(); s.toast('떨어졌습니다.'); }
         hold = p >= .8 && p <= .96 ? hold + dt : 0; ok = hold >= 1;
         bar.style.rotate = tilt + 'deg'; ball.style.left = p * 100 + '%';
-        ball.firstChild.textContent = Math.min(99, Math.floor(p / .8 * 100)); ball.firstChild.style.rotate = -tilt + 'deg';
+        ball.firstChild.textContent = hold > 0 ? 'MAX' : Math.min(99, Math.floor(p / .8 * 100)); ball.firstChild.style.rotate = -tilt + 'deg';
       });
       s.goal(() => ok);
     } },
@@ -106,7 +106,7 @@ export default [
     hints: ['한도를 넘기면 다른 게이지가 깎입니다. 그런데 한도는 누가 정했을까요?', '설명 문장 속의 한도 숫자를 잡고 오른쪽으로 끌어 400까지 올리세요.'],
     setup(s) {
       const b = s.subEl.querySelector('#cap'); b.style.cssText = 'pointer-events:auto;font-size:26px;padding:4px';
-      const cap = s.scrub(b, { max: 400, value: 100, px: 200, label: '한도', draw: g => { b.textContent = Math.floor(g.v); }, onChange: () => fit() });
+      const cap = s.scrub(b, { max: 400, value: 100, px: 200, axis: 'xy', label: '한도', draw: g => { b.textContent = Math.floor(g.v); }, onChange: () => fit() });
       const gs = [0, 1, 2, 3].map(i => s.gauge({ y: 36 + i * 17, len: .74, onChange: g => fit(g) }));
       let busy = false;
       const fit = me => {
@@ -151,12 +151,12 @@ export default [
       draw();
     } },
 
-  { title: '관문', sub: '글자 문은 그 게이지가 색칠된 구간에 있어야 열립니다.',
+  { title: '관문', sub: '문에 적힌 게이지를 색칠된 구간에 두면 그 문이 열립니다.',
     hints: ['A의 문을 열려면 B를, B의 문을 열려면 C를 색칠된 구간에 세워 두세요.', 'B를 35쯤에 두고 A를 끝까지. C를 70쯤에 두고 B를 끝까지. 마지막으로 C를 끝까지 올리세요.'],
     setup(s) {
       // gate: [위치, 상대, 하한, 상한]
       const D = [[[50, 1, 28, 42]], [[60, 2, 60, 80]], [[50, 0, 80, 100], [90, 1, 100, 100]]];
-      const gs = D.map((gates, i) => s.gauge({ x: 54, y: 38 + i * 22, len: .7, size: 46, label: 'ABC'[i], filter: (v, d, g) => {
+      const gs = D.map((gates, i) => s.gauge({ x: 54, y: 38 + i * 22, len: .7, size: 46, label: 'ABC'[i], ends: ['', ''], filter: (v, d, g) => {
         for (const [at, o, lo, hi] of gates) if (g.v <= at && v > at && !(gs[o].v >= lo && gs[o].v <= hi)) { g.shake(); return at; }
         return v;
       } }));
@@ -165,9 +165,9 @@ export default [
         gates.forEach(([at, o, lo, hi]) => {
           const e = s.el('div', '', {}, gs[i].el); e.style.cssText = `position:absolute;left:${at}%;top:-22px;bottom:4px;width:8px;margin-left:12px;background:var(--ink);border-radius:4px;pointer-events:none;transition:opacity .15s`;
           const c = s.el('b', '', { text: 'ABC'[o] }, gs[i].el); c.style.cssText = `position:absolute;left:${at}%;top:-46px;margin-left:8px;font:20px/1 var(--display)`;
-          const z = s.el('b', '', { text: 'ABC'[i] + (hi === 100 && lo === 100 ? '' : ` 문`) }, gs[o].el);
-          if (lo === 100) { z.remove(); } else {
-            z.style.cssText = `position:absolute;left:${lo}%;width:${hi - lo}%;top:calc(50% + 12px);border-top:7px solid var(--fill);font-size:14px;text-align:center;white-space:nowrap;line-height:1.5`;
+          const z = s.el('b', '', { text: 'ABC'[i] + ' 문' }, gs[o].el), end = lo === 100;
+          {
+            z.style.cssText = `position:absolute;left:${end ? 94 : lo}%;width:${end ? 14 : hi - lo}%;top:calc(50% + 12px);border-top:7px solid var(--fill);font-size:14px;text-align:center;white-space:nowrap;line-height:1.5`;
           }
           s.tick(() => { e.style.opacity = gs[o].v >= lo && gs[o].v <= hi ? .15 : 1; });
         });
@@ -177,12 +177,12 @@ export default [
   { title: '받아먹기', sub: '동그라미는 +1, 네모는 -3입니다.',
     hints: ['아무 데나 누르고 좌우로 끌면 입이 움직입니다.', '욕심내지 말고 네모를 피하는 걸 먼저 하세요. 12점이면 끝납니다.'],
     setup(s) {
-      const g = s.gauge({ y: 96, max: 12, readonly: true, len: .76, size: 40, ends: ['', ''] });
-      const b = s.el('div', 'at', { x: 50, y: 84, html: '<i style="position:absolute;inset:0 0 0;background:var(--fill);border-radius:12px 12px 50px 50px"></i>' }); b.style.cssText += ';width:92px;height:40px';
+      const g = s.gauge({ y: 92.5, max: 12, readonly: true, len: .76, size: 40 });
+      const b = s.el('div', 'at', { x: 50, y: 83, html: '<i style="position:absolute;inset:0 0 0;background:var(--fill);border-radius:12px 12px 50px 50px"></i>' }); b.style.cssText += ';width:92px;height:40px';
       const area = s.el('div'); area.style.cssText = 'position:absolute;inset:0;cursor:ew-resize'; 
       let x = 50, next = .3, k = 0, items = []; const r = seeded(77);
       const mv = d => { x = clamp(x + d, 8, 92); b.style.left = x + '%'; };
-      s.drag(area, { move: (_, d) => mv(d.x / s.W * 130) });
+      s.drag(area, { move: (_, d) => mv(d.x / s.W * 100) });
       s.on(window, 'keydown', e => { const d = { ArrowRight: 7, ArrowLeft: -7 }[e.key]; if (d) { e.preventDefault(); mv(d); } });
       s.tick(dt => {
         if ((next -= dt) <= 0) {

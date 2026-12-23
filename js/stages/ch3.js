@@ -5,13 +5,13 @@ import { sfx } from '../sound.js';
 export default [
   { title: '빈 방', sub: '여기엔 아무것도 없습니다. 무대에는요.',
     hints: ['무대 밖을 보세요. 게이지처럼 생긴 게 늘 떠 있었습니다.', '맨 위의 “MAX 0/1” 표시를 잡고 오른쪽으로 끄세요.'],
-    setup(s) { s.scrub(s.counterEl, { px: () => s.counterEl.offsetWidth, label: '카운터' }); } },
+    setup(s) { s.scrub(s.counterEl, { px: () => s.counterEl.offsetWidth * .8, label: '카운터' }); } },
 
   { title: '배경', sub: '배경은 그냥 배경입니다.',
     hints: ['화면 맨 아래에 뭔가 살짝 고여 있습니다.', '빈 배경 아무 데나 누르고 위로 끌어 올리세요.'],
     setup(s) {
       const f = s.el('div'); f.style.cssText = 'position:absolute;left:-100vw;right:-100vw;bottom:0;background:var(--fill);height:calc(2.5% + var(--p)*97.5%);pointer-events:none';
-      const a = s.el('div'); a.style.cssText = 'position:absolute;inset:0;background:none'; s.root.prepend(f); s.root.insertBefore(a, f.nextSibling);
+      const a = s.el('div'); a.style.cssText = 'position:absolute;inset:0 -100vw;background:none'; s.root.prepend(f); s.root.insertBefore(a, f.nextSibling);
       s.scrub(a, { axis: 'y', px: () => s.H * .8, label: '배경', draw: g => f.style.setProperty('--p', g.p) });
     } },
 
@@ -23,7 +23,8 @@ export default [
         const g = s.gauge({ y: 56, len: .76, size: 66, onChange(g) {
           if (!g.full) return;
           g.drop(); g.el.style.visibility = 'hidden';
-          s.toast(['또 있네요.', '하나 더.', '이게 끝은 아닙니다.', '절반 넘었습니다.', '거의 다 왔어요.', '진짜 마지막입니다.'][n++] || '');
+          if (n < 6) s.toast(['또 있네요.', '하나 더.', '이게 끝은 아닙니다.', '절반 넘었습니다.', '거의 다 왔어요.', '진짜 마지막입니다.'][n]);
+          n++;
         } });
         g.el.style.zIndex = 7 - i;
       }
@@ -43,7 +44,7 @@ export default [
     hints: ['글 속의 숫자가 수상합니다.', '굵은 숫자를 잡고 오른쪽으로 끌면 올라갑니다. 네 개입니다.'],
     setup(s) {
       const p = s.el('div', 'para', { x: 50, y: 58, html: '아침에 보니 배터리가 <b></b>%였다. 시험은 100점 만점에 <b></b>점. 점심에 간 식당은 별 다섯 개 중 <b></b>개였다. 그래도 친구가 물었다. 오늘 기분은 10점 만점에 몇 점이냐고. <b></b>점이라고 했다.' });
-      [100, 100, 5, 10].forEach((max, i) => { const b = p.querySelectorAll('b')[i]; s.scrub(b, { max, px: 130, label: '일기 속 숫자', draw: g => { b.textContent = Math.floor(g.v); b.style.color = g.full ? 'var(--fill)' : ''; } }); });
+      [100, 100, 5, 10].forEach((max, i) => { const b = p.querySelectorAll('b')[i]; s.scrub(b, { max, px: 90, axis: 'xy', label: '일기 속 숫자', draw: g => { b.textContent = Math.floor(g.v); b.style.color = g.full ? 'var(--fill)' : ''; } }); });
     } },
 
   { title: '너무 작음', sub: '안경을 쓰고 오세요.',
@@ -64,10 +65,15 @@ export default [
       let w = 0, h = 0;
       s.resized = () => {
         if (c.clientWidth === w && c.clientHeight === h) return;
+        const old = w && Object.assign(document.createElement('canvas'), { width: w, height: h });
+        if (old) old.getContext('2d').drawImage(c, 0, 0);
         w = c.width = c.clientWidth; h = c.height = c.clientHeight;
+        if (old) x.drawImage(old, 0, 0, w, h); // 크기가 바뀌어도 긁은 자리는 남긴다
+        else {
         x.fillStyle = '#c9ccd2'; x.fillRect(0, 0, w, h);
         x.fillStyle = '#aab0ba'; x.font = '30px "Black Han Sans",sans-serif';
         for (let j = 0; j < h / 60; j++) for (let i = -1; i < w / 130; i++) x.fillText('긁어요', i * 130 + (j % 2) * 60, j * 60 + 40);
+        }
         x.globalCompositeOperation = 'destination-out'; x.lineWidth = 58; x.lineCap = 'round';
       };
       s.resized();
@@ -83,7 +89,7 @@ export default [
         last = p; scratch(p, p);
       });
       s.on(window, 'pointermove', e => { if (last) { const p = at(e); scratch(last, p); last = p; } });
-      for (const t of ['pointerup', 'pointercancel']) s.on(window, t, () => { last = null; });
+      for (const t of ['pointerup', 'pointercancel', 'blur']) s.on(window, t, () => { last = null; });
     } },
 
   { title: '하지 마세요', sub: '아무것도.', win: '가만히 있기도 최대였습니다.',

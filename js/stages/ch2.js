@@ -16,16 +16,20 @@ export default [
     setup(s) {
       const spots = [[68, 84], [34, 32], [66, 50], [32, 70], [68, 34], [36, 88]];
       let n = 0, wait = 0;
-      const g = s.gauge({ x: 40, y: 55, len: .42 });
+      const g = s.gauge({ x: 40, y: 55, len: .42, filter: v => (n < spots.length ? (flee(), g.v) : v) });
       g.el.style.transition = 'left .18s,top .18s';
       s.tick(dt => { wait -= dt; });
       const run = e => {
         if (n >= spots.length || wait > 0) return n < spots.length;
         const r = g.thumb.getBoundingClientRect();
         if (Math.hypot(e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2) > 75) return false;
+        flee();
+        return true;
+      };
+      const flee = () => {
+        if (wait > 0) return;
         g.move(...spots[n++]); wait = .25; sfx.pop();
         s.say(['저리 가세요.', '왜 이러세요.', '아는 사이인가요?', '헉, 헉.', '잠깐만요…', '지쳤습니다. 마음대로 하세요.'][n - 1]);
-        return true;
       };
       s.on(s.root, 'pointermove', run);
       s.on(s.root, 'pointerdown', e => { if (run(e)) { e.stopPropagation(); e.preventDefault(); } }, { capture: true });
@@ -76,7 +80,7 @@ export default [
       const p = s.el('button', 'pbtn', { x: 50, y: 92, text: '바람 넣기' });
       const blow = e => { e.preventDefault(); g.set(g.v + 7); sfx.pop(); };
       for (const t of [b, p]) { s.on(t, 'pointerdown', blow); s.on(t, 'keydown', e => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) blow(e); }); }
-      s.tick(dt => { g.set(g.v - 15 * dt); b.style.scale = .7 + g.p * 1.3; });
+      s.tick(dt => { if (!g.full) g.set(g.v - 15 * dt); b.style.scale = .7 + g.p * 1.3; });
     } },
 
   { title: '스톱', sub: '알아서 오르내립니다. 꼭대기에서 세우세요.',
@@ -102,12 +106,12 @@ export default [
     hints: ['게이지에 뭔가 빠져 있습니다. 바닥을 보세요.', '오른쪽 아래에 떨어진 동그라미를 막대 위로 끌어다 놓으세요.'],
     setup(s) {
       const g = s.gauge({ y: 50, len: .7, size: 64, handle: false });
-      const t = s.el('div', 'thumb', { x: 86, y: 94, html: '<span>0</span>' });
+      const t = s.el('div', 'thumb', { x: 86, y: 92, html: '<span>0</span>' });
       t.style.cssText += ';--s:64px;margin:0;rotate:70deg';
       let x, y;
       s.drag(t, {
         start: p => { x = p.x; y = p.y; t.style.rotate = '0deg'; },
-        move: p => { x = clamp(p.x, 0, s.W); y = clamp(p.y, 0, s.H); t.style.left = x + 'px'; t.style.top = y + 'px'; },
+        move: p => { x = clamp(p.x, 0, s.W); y = clamp(p.y, 0, s.H); t.style.left = x / s.W * 100 + '%'; t.style.top = y / s.H * 100 + '%'; },
         end: () => {
           const a = s.W * .15, b = s.W * .85;
           if (Math.abs(y - s.H * .5) < 50 && x > a - 45 && x < b + 45) {
@@ -137,7 +141,7 @@ export default [
       const guys = [0, 1, 2, 3, 4].map(i => {
         const e = s.el('div', 'guy'); let t = 0;
         e.setAttribute('role', 'button'); e.setAttribute('aria-label', '시위대');
-        s.on(e, 'pointerdown', ev => { ev.preventDefault(); if (t > 0) return; t = 7; e.classList.add('ko'); sfx.pop(); });
+        s.on(e, 'pointerdown', ev => { ev.preventDefault(); if (t > 0) return; t = 7; s.say('시위대는 금방 돌아옵니다.'); e.classList.add('ko'); sfx.pop(); });
         s.tick(dt => {
           if (t > 0 && (t -= dt) <= 0) e.classList.remove('ko');
           e.style.left = Math.min(s.W - 20 - (4 - i) * 6, s.W * (.13 + .74 * g.p) + 48 + i * 34) + 'px';

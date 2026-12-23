@@ -8,13 +8,13 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--text);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--text);overflow-x:clip;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;line-height:1.05}
 button{font:600 16px/1 var(--text);color:inherit;background:none;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 a{color:inherit}
 #rotate{display:none}
-@media(max-height:430px) and (pointer:coarse){body[data-screen=play] #rotate{display:grid;place-items:center;position:fixed;inset:0;z-index:99;background:var(--bg);font:28px var(--display);text-align:center}}
+@media(max-height:430px){.home .end{display:none}body[data-screen=play] #rotate{display:grid;place-items:center;position:fixed;inset:0;z-index:99;background:var(--bg);font:28px var(--display);text-align:center}}
 
 /* 게이지 */
 .at{position:absolute;translate:-50% -50%}
@@ -30,6 +30,8 @@ a{color:inherit}
 .ro>.thumb{cursor:default;opacity:.92}
 .end{position:absolute;top:calc(50% + var(--s)*.5);font-weight:700;font-size:15px;line-height:1.2;white-space:nowrap}
 .lo{left:0;translate:-50% 0}.hi{left:100%;translate:-50% 0}
+.warn>.thumb{animation:warn .5s infinite alternate}
+@keyframes warn{to{box-shadow:0 0 0 8px var(--fill)}}
 .shake{animation:shake .35s}
 @keyframes pop{40%{scale:1.35}}
 @keyframes shake{25%{translate:-8px 0}50%{translate:8px 0}75%{translate:-5px 0}}
@@ -41,12 +43,14 @@ a{color:inherit}
 .home .layer{display:grid;grid-template-rows:auto 1fr auto;min-height:100dvh;padding:clamp(20px,4vw,48px)}
 .home h1{font-size:min(33vw,46dvh);line-height:.86;letter-spacing:-.02em;margin-left:-.04em}
 .home h1 span{display:block}
-@media(min-aspect-ratio:1/1){.home h1{font-size:min(21.5vw,50dvh)}.home h1 span{display:inline}.home h1 span+span{margin-left:.2em}}
+@media(min-aspect-ratio:1/1){.home h1{font-size:min(19vw,50dvh)}.home h1 span{display:inline}.home h1 span+span{margin-left:.2em}}
 .home .flood{position:absolute;inset:0;background:var(--fill);color:var(--on);clip-path:inset(0 calc(100% - var(--p)*100%) 0 0);pointer-events:none}
 .home .arena{position:absolute;inset:0;max-width:none;height:auto;min-height:0;pointer-events:none}
 .home .foot{display:flex;justify-content:space-between;align-items:end;gap:16px;font-weight:600}
-.home .foot a{pointer-events:auto;position:relative;z-index:3;padding:10px 0}
-.home .g .track{box-shadow:0 0 0 4px var(--ink)}
+.home .foot a{padding:10px 0}
+.home .g .track{box-shadow:0 0 0 4px var(--on)}
+.home .lo{display:none}
+.home,.play{user-select:none;-webkit-user-select:none}
 .home.go{animation:rise .5s forwards .15s}
 @keyframes rise{to{transform:translateY(-100%)}}
 
@@ -79,6 +83,7 @@ a{color:inherit}
 .count{margin-inline:auto;height:44px;min-width:clamp(98px,26vw,170px);padding:0 10px;border-radius:99px;display:grid;place-items:center;box-shadow:inset 0 0 0 3px var(--ink);background:linear-gradient(90deg,var(--fill) calc(var(--p,0)*100%),transparent 0);font:20px/1 var(--display);white-space:nowrap}
 .count b{font-weight:400}
 .arena{position:relative;width:100%;max-width:960px;margin:auto;height:100%;min-height:0}
+.play .arena{touch-action:none}
 .play .head{position:absolute;left:16px;right:16px;top:2.5%;pointer-events:none}
 .play h2{font-size:clamp(34px,7vw,60px);display:inline-block;pointer-events:auto}
 .play .head p{margin:6px 0 0;font-weight:600;font-size:17px;line-height:1.35}
@@ -116,6 +121,8 @@ a{color:inherit}
 .cell.on{background:var(--fill);color:var(--on)}
 .cell.bad{background:var(--ink);color:var(--bg)}
 canvas{touch-action:none}
+.lane{width:28px;height:72%;overflow:hidden;border-inline:3px dashed var(--track);pointer-events:none;z-index:3}
+.lane i{position:absolute;left:0;top:0;width:100%;border-radius:8px;background:var(--fill)}
 #mute.off{text-decoration:line-through;opacity:.7}
 @media(max-width:480px){.hud{gap:6px;padding-inline:8px}.count{font-size:17px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}

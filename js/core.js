@@ -40,7 +40,7 @@ export class Gauge {
   get full() { return this.o.maxAt != null ? !this.dragging && Math.round(this.v) === this.o.maxAt : this.v >= this.max; }
   // 손잡이를 잡는다. 다른 요소가 대신 넘겨줄 수도 있다(스크래치 등).
   grab(e) {
-    if (this.dragging || this.stage.done || e.button > 0) return;
+    if (this.dragging || this.stage.done || this.stage.paused || e.button > 0) return;
     e.preventDefault?.();
     this.dragging = true; this.raw = this.v;
     let last = { x: e.clientX, y: e.clientY };
@@ -68,7 +68,7 @@ export class Gauge {
   }
   drop() {}
   nudge(d) {
-    if (this.stage.done) return;
+    if (this.stage.done || this.stage.paused) return;
     if (this.o.filter) { this.set(this.o.filter(this.v + d, d, this)); return; }
     const raw = (this.dragging ? this.raw : this.v) + d;
     this.set(raw);
@@ -77,7 +77,7 @@ export class Gauge {
   set(v) {
     const r = this.max - this.min, was = this.full, old = this.v;
     v = clamp(v, this.min, this.max);
-    if (this.max - v < r * .005) v = this.max;
+    if (v > old && this.max - v < r * .005) v = this.max; // 올라갈 때만 끝에 붙인다
     this.v = this.raw = v;
     if (v === old) return;
     if (Math.floor(this.p * 20) !== Math.floor((old - this.min) / r * 20)) sfx.tick(this.p);
@@ -150,7 +150,18 @@ export class Stage {
   // ---- 스테이지가 쓰는 도구 ----
   goal(fn) { this.goals.push(fn); }
   tick(fn) { this.ticks.push(fn); }
-  on(t, type, fn, opt = {}) { t.addEventListener(type, fn, { ...opt, signal: this.signal }); }
+  // 끝났거나 멈춘 동안의 입력, 그리고 상단 버튼에 준 키 입력은 무시한다
+  on(t, type, fn, opt = {}) {
+    t.addEventListener(type, e => {
+      if (this.done || this.paused) return;
+      if (t === window && type === 'keydown' && e.target.closest?.('.hud button, .sheet button')) return;
+      fn(e);
+    }, { ...opt, signal: this.signal });
+  }
+  pause(on) {
+    if (on && !this.paused) window.dispatchEvent(new Event('blur')); // 잡고 있던 것을 놓게 한다
+    this.paused = on; this.root.inert = on;
+  }
   after(ms, fn) { const id = setTimeout(() => { this.timers.delete(id); if (!this.done) fn(); }, ms); this.timers.add(id); return id; }
   el(tag, cls = '', { x, y, html, text } = {}, parent = this.root) {
     const e = document.createElement(tag);
@@ -174,14 +185,15 @@ export class Stage {
   // 요소 드래그. start가 false를 돌려주면 무시한다. 위치는 무대 기준 px.
   drag(el, { start, move, end }) {
     el.classList.add('dragme');
+    let busy = false;
     this.on(el, 'pointerdown', e => {
-      if (this.done || e.button > 0) return;
+      if (busy || e.button > 0) return;
       let last = this.pos(e);
       if (start?.(last, e) === false) return;
-      e.preventDefault();
+      e.preventDefault(); busy = true;
       const ac = new AbortController(), opt = { signal: ac.signal };
       this.signal.addEventListener('abort', () => ac.abort(), { once: true });
-      const fin = ev => { if (ev.pointerId !== undefined && ev.pointerId !== e.pointerId) return; ac.abort(); if (!this.done) end?.(last); };
+      const fin = ev => { if (ev.pointerId !== undefined && ev.pointerId !== e.pointerId) return; ac.abort(); busy = false; if (!this.done) end?.(last); };
       window.addEventListener('pointermove', ev => {
         if (ev.pointerId !== e.pointerId || this.done) return;
         const p = this.pos(ev);
@@ -200,7 +212,7 @@ export class Stage {
       set: v => {
         const old = g.v;
         v = clamp(v, 0, max);
-        if (max - v < max * .005) v = max;
+        if (v > old && max - v < max * .005) v = max;
         g.v = v;
         if (v === old) return;
         if (Math.floor(v / max * 20) !== Math.floor(old / max * 20)) sfx.tick(v / max);
@@ -220,7 +232,7 @@ export class Stage {
     const push = d => { raw += d; g.set(filter ? filter(raw, g) : raw); };
     this.drag(el, {
       start: () => { raw = g.v; },
-      move: (_, d) => push((axis === 'x' ? d.x : -d.y) / (typeof px === 'function' ? px() : px) * max),
+      move: (_, d) => push((axis === 'x' ? d.x : axis === 'y' ? -d.y : d.x - d.y) / (typeof px === 'function' ? px() : px) * max),
     });
     this.on(el, 'keydown', e => {
       const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
