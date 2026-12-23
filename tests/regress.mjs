@@ -39,7 +39,7 @@ const T = {
   },
   '두 탭을 열어도 기록이 지워지지 않아야 한다': async () => { const p = await open(1), q = await p.context().newPage(); await q.goto(srv.url + '#stage-1'); await q.waitForSelector('#mute'); await p.pull(0); await sleep(150); await q.click('#mute'); return p.evaluate(() => JSON.parse(localStorage['justmax.v1']).cleared.includes(1)); },
   '12번: 키보드로도 쫓아가야 풀려야 한다': async () => { const p = await open(12); await p.locator('.thumb').focus(); for (let i = 0; i < 52; i++) await p.keyboard.press('ArrowRight'); return !await p.won() && await p.val(0) < 50; },
-  '18번: 창이 작아져도 손잡이가 화면 안에 있어야 한다': async () => { const p = await open(18, { w: 1000, h: 900 }), [x, y] = await p.at('#arena > .thumb'); await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(940, 850, { steps: 4 }); await p.mouse.up(); await p.setViewportSize({ width: 500, height: 700 }); await sleep(100); const [X, Y] = await p.at('#arena > .thumb'); return X < 500 && Y < 700; },
+  '18번: 창이 작아져도 손잡이가 화면 안에 있어야 한다': async () => { const p = await open(18, { w: 1000, h: 900 }), [x, y] = await p.at(p.locator('#arena > .thumb').nth(2)); await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(940, 850, { steps: 4 }); await p.mouse.up(); await p.setViewportSize({ width: 500, height: 700 }); await sleep(100); const [X, Y] = await p.at(p.locator('#arena > .thumb').nth(2)); return X < 500 && Y < 700; },
 };
 let bad = 0;
 const names = Object.keys(T);

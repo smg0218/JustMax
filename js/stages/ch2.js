@@ -35,14 +35,21 @@ export default [
       s.on(s.root, 'pointerdown', e => { if (run(e)) { e.stopPropagation(); e.preventDefault(); } }, { capture: true });
     } },
 
-  { title: '다이얼', sub: '돌리고, 돌리고, 돌리세요.',
-    hints: ['시계 방향입니다. 한 바퀴로는 부족합니다.', '최댓값은 500, 한 바퀴에 100입니다. 다섯 바퀴 돌리세요.'],
+  { title: '다이얼', sub: '한쪽으로만 돌리면 재미없잖아요.',
+    hints: ['시계 방향으로 돌리다 막히면 고장이 아닙니다. 다르게 돌려 보세요.', '100마다 방향이 바뀝니다. 시계 방향 한 바퀴, 반대로 한 바퀴를 번갈아 다섯 바퀴 돌리세요.'],
     setup(s) {
       const g = s.gauge({ y: 90, max: 500, readonly: true });
       const d = s.el('div', 'at', { x: 50, y: 53, html: '<i style="position:absolute;left:50%;top:8%;width:34px;height:34px;margin-left:-17px;border-radius:50%;background:var(--fill)"></i>' });
       d.style.cssText += ';width:min(62vw,40vh,300px);aspect-ratio:1;border-radius:50%;background:var(--knob);cursor:grab';
       d.setAttribute('aria-label', '다이얼');
-      s.spin(d, a => { g.set(g.v + a / 3.6); d.style.rotate = g.v * 3.6 + 'deg'; });
+      let turn = 0;
+      // 100마다 도는 방향이 뒤집힌다. 한 번 넘은 100 아래로는 내려가지 않는다.
+      s.spin(d, a => {
+        const k = Math.min(4, Math.floor(g.v / 100)), v = clamp(g.v + a / 3.6 * (k % 2 ? -1 : 1), k * 100, k * 100 + 100);
+        turn += (v - g.v) * 3.6 * (k % 2 ? -1 : 1); d.style.rotate = turn + 'deg';
+        if (v === k * 100 + 100 && v < 500) { sfx.bad(); s.toast('딸깍.'); }
+        g.set(v);
+      });
     } },
 
   { title: '시소', sub: '자물쇠는 하나뿐입니다.',
@@ -102,23 +109,27 @@ export default [
       });
     } },
 
-  { title: '손잡이 분실', sub: '분명 여기 뒀는데.',
-    hints: ['게이지에 뭔가 빠져 있습니다. 바닥을 보세요.', '오른쪽 아래에 떨어진 동그라미를 막대 위로 끌어다 놓으세요.'],
+  { title: '손잡이 분실', sub: '바닥에 떨어뜨렸는데, 바닥이 좀 지저분합니다.',
+    hints: ['다른 스테이지의 손잡이에는 처음에 뭐라고 적혀 있었나요?', '숫자 0이 적힌 동그라미를 찾으세요. 왼쪽 아래의 8 밑에 깔려 있습니다. 막대 위로 끌어다 놓으면 됩니다.'],
     setup(s) {
-      const g = s.gauge({ y: 50, len: .7, size: 64, handle: false });
-      const t = s.el('div', 'thumb', { x: 86, y: 92, html: '<span>0</span>' });
-      t.style.cssText += ';--s:64px;margin:0;rotate:70deg';
-      let x, y;
-      s.drag(t, {
-        start: p => { x = p.x; y = p.y; t.style.rotate = '0deg'; },
-        move: p => { x = clamp(p.x, 0, s.W); y = clamp(p.y, 0, s.H); t.style.left = x / s.W * 100 + '%'; t.style.top = y / s.H * 100 + '%'; },
-        end: () => {
-          const a = s.W * .15, b = s.W * .85;
-          if (Math.abs(y - s.H * .5) < 50 && x > a - 45 && x < b + 45) {
-            t.remove(); g.thumb.hidden = false; sfx.pop(); s.say('찾으셨군요. 이제 올리세요.');
-          } else { sfx.bad(); s.toast('거기는 막대가 아닙니다.'); }
-        },
-      });
+      const g = s.gauge({ y: 45, len: .7, size: 60, handle: false });
+      const junk = [['0', 26, 88], ['8', 24, 86], ['O', 82, 90], ['ㅇ', 60, 82], ['6', 42, 92], ['Q', 72, 78], ['9', 88, 76], ['@', 12, 76], ['C', 52, 72], ['ㅎ', 36, 76], ['3', 10, 92], ['°', 68, 93]];
+      const what = { 8: '눈사람입니다.', O: '알파벳입니다.', ㅇ: '한글입니다.', 6: '뒤집힌 9입니다.', Q: '꼬리가 있네요.', 9: '뒤집힌 6입니다.', '@': '골뱅이입니다.', C: '누가 한 입 먹었습니다.', ㅎ: '모자를 썼네요.', 3: '반쪽입니다.', '°': '너무 작습니다.' };
+      for (const [c, x0, y0] of junk) {
+        const t = s.el('div', 'thumb', { x: x0, y: y0, html: `<span>${c}</span>` });
+        t.style.cssText += `;--s:60px;margin:0;rotate:${x0 * 7 % 50 - 25}deg;z-index:2;box-shadow:0 0 0 3px var(--bg)`;
+        s.drag(t, {
+          start: () => { t.style.rotate = '0deg'; t.style.zIndex = 3; },
+          move: p => { t.style.left = clamp(p.x / s.W * 100, 4, 96) + '%'; t.style.top = clamp(p.y / s.H * 100, 22, 95) + '%'; },
+          end: () => {
+            t.style.zIndex = 2;
+            const x = parseFloat(t.style.left), y = parseFloat(t.style.top);
+            if (Math.abs(y - 45) / 100 * s.H > 50 || x < 5 || x > 95) return;
+            if (c === '0') { t.remove(); g.thumb.hidden = false; sfx.pop(); s.say('찾으셨군요. 이제 올리세요.'); return; }
+            sfx.bad(); s.toast(what[c]); t.style.left = x0 + '%'; t.style.top = y0 + '%';
+          },
+        });
+      }
     } },
 
   { title: '자물쇠', sub: '999로 맞추세요.',
