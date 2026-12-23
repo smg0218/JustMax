@@ -74,7 +74,7 @@ function play(n) {
   let sheet, level = 0;
   const low = matchMedia('(max-height:430px)'), sync = () => s.pause(low.matches || (!!sheet && !s.hintSlot));
   low.addEventListener('change', sync, { signal: s.signal });
-  const close = () => { if (sheet) dispatchEvent(new Event('blur')); sheet?.remove(); sheet = null; sync(); };
+  const close = () => { const was = sheet; if (was) dispatchEvent(new Event('blur')); was?.remove(); sheet = null; sync(); if (was && !s.done && document.activeElement === document.body) $('#hint').focus({ preventScroll: true }); };
   $('#hint').onclick = () => {
     if (s.done) return;
     if (sheet) return close();

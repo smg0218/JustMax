@@ -238,7 +238,7 @@ export class Stage {
     let raw = 0;
     const push = d => { raw += d; g.set(filter ? filter(raw, g) : raw); };
     this.drag(el, {
-      start: () => { raw = g.v; if (!g.full) el.animate({ translate: ['0 0', '5px -3px', '-3px 2px', '0 0'] }, 180); }, // 잡혔다는 작은 반응
+      start: () => { raw = g.v; if (!g.full && !matchMedia('(prefers-reduced-motion:reduce)').matches) el.animate({ transform: ['none', 'translate(5px,-3px)', 'translate(-3px,2px)', 'none'] }, 180); }, // 잡혔다는 작은 반응
       move: (_, d) => push((axis === 'x' ? d.x : axis === 'y' ? -d.y : d.x - d.y) / (typeof px === 'function' ? px() : px) * max),
     });
     this.on(el, 'keydown', e => {

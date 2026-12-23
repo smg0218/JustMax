@@ -2,13 +2,14 @@
 // 사용법: node tests/solve.mjs [스테이지번호 …]   (SIZE=390x700 처럼 화면 크기 지정 가능)
 import { createRequire } from 'node:module';
 import { cpus } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { serve } from './server.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const only = process.argv.slice(2).map(Number);
 const sizes = (process.env.SIZE || '1100x800,390x700,360x600').split(',').map(s => s.split('x').map(Number));
 process.on('unhandledRejection', () => {}); // 시간 초과로 닫힌 창에서 뒤늦게 나는 오류
-const srv = await serve(new URL('..', import.meta.url).pathname);
+const srv = await serve(fileURLToPath(new URL('..', import.meta.url)));
 const browser = await chromium.launch();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 

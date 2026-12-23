@@ -1,8 +1,9 @@
 // QA에서 발견된 버그가 다시 생기지 않는지 확인하는 테스트. 사용법: node tests/regress.mjs
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { serve } from './server.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const srv = await serve(new URL('..', import.meta.url).pathname), browser = await chromium.launch();
+const srv = await serve(fileURLToPath(new URL('..', import.meta.url))), browser = await chromium.launch();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function open(n, { w = 1100, h = 800, hz, touch } = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: !!touch });
@@ -48,6 +49,8 @@ const T = {
   '41번: 끄는 도중 힌트를 닫아도 멀쩡해야 한다': async () => { const p = await open(41); await p.click('#hint'); await sleep(350); const [x, y] = await p.at('.slot .thumb'); await p.mouse.move(x, y); await p.mouse.down(); await p.keyboard.press('Escape'); await p.mouse.move(x + 1, y + 20); await p.mouse.up(); if (await p.won()) return '공짜 클리어'; await p.click('#hint'); await sleep(350); await p.pull(0); await sleep(100); return p.won(); },
   '28번: Esc로 힌트를 닫아도 처음부터가 되지 않아야 한다': async () => { const p = await open(28); await sleep(2500); await p.click('#hint'); await sleep(350); await p.click('.sheet p'); const a = await p.val(0); await p.keyboard.press('Escape'); await sleep(100); return a > 5 && await p.val(0) >= a; },
   '33번: 한계를 넘겨 기울였다 돌아오면 수평이어야 한다': async () => { const p = await open(33); await p.mouse.move(900, 460); await p.mouse.down(); await p.mouse.move(900, 760, { steps: 5 }); await p.mouse.move(900, 460, { steps: 5 }); await sleep(60); const r = await p.evaluate(() => document.querySelector('#arena > .at').style.rotate); await p.mouse.up(); return Math.abs(parseFloat(r)) < .5 || r; },
+  '50번: 버전 숫자를 잡아도 크게 튀지 않아야 한다': async () => { const p = await open(50, { w: 390, h: 700 }); const [x, y] = await p.at('b.scrub'); await p.mouse.move(x, y); await p.mouse.down(); let m = 0; for (let i = 0; i < 12; i++) { m = Math.max(m, Math.abs((await p.at('b.scrub'))[0] - x)); await sleep(12); } return m < 8 || m; },
+  '키보드로 힌트를 닫으면 힌트 버튼으로 돌아와야 한다': async () => { const p = await open(1); await p.locator('#hint').focus(); await p.keyboard.press('Enter'); await p.keyboard.press('Escape'); return p.evaluate(() => document.activeElement.id === 'hint'); },
 };
 let bad = 0;
 const names = Object.keys(T);

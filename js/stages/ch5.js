@@ -55,6 +55,7 @@ export default [
     setup(s) {
       let base = 0, other = 0; // 한 번에 하나만 잡을 수 있다
       const gs = [0, 1, 2].map(i => s.gauge({ y: 40 + i * 22, len: .76, 
+        keys: g => g.dragging || !gs.some(x => x.dragging),
         canGrab: () => !gs.some(x => x.dragging),
         onGrab: g => { base = g.v; other = gs[(i + 1) % 3].v; },
         // 한 번 끌어올린 양의 절반(내림)만큼 다음 게이지가 물러난다. 내림이라 언젠가는 끝난다.
