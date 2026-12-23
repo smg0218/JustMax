@@ -30,6 +30,7 @@ export class Gauge {
       const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
       if (!d || o.readonly) return;
       e.preventDefault();
+      if (o.keys?.(this, e) === false) return;
       this.nudge(d * Math.max((this.max - this.min) * .02, o.step || 0));
       this.o.onRelease?.(this);
     });
@@ -41,6 +42,7 @@ export class Gauge {
   // 손잡이를 잡는다. 다른 요소가 대신 넘겨줄 수도 있다(스크래치 등).
   grab(e) {
     if (this.dragging || this.stage.done || this.stage.paused || e.button > 0) return;
+    if (this.o.canGrab?.(this) === false) return;
     e.preventDefault?.();
     this.dragging = true; this.raw = this.v;
     let last = { x: e.clientX, y: e.clientY };
@@ -55,7 +57,7 @@ export class Gauge {
     };
     this.stage.signal.addEventListener('abort', () => ac.abort(), { once: true });
     window.addEventListener('pointermove', ev => {
-      if (ev.pointerId !== id) return;
+      if (ev.pointerId !== id || !this.track.offsetWidth) return;
       const a = this.angle * RAD;
       const px = (ev.clientX - last.x) * Math.cos(a) + (ev.clientY - last.y) * Math.sin(a);
       last = { x: ev.clientX, y: ev.clientY };
@@ -150,17 +152,21 @@ export class Stage {
   // ---- 스테이지가 쓰는 도구 ----
   goal(fn) { this.goals.push(fn); }
   tick(fn) { this.ticks.push(fn); }
-  // 끝났거나 멈춘 동안의 입력, 그리고 상단 버튼에 준 키 입력은 무시한다
+  // 끝났거나 멈춘 동안의 입력은 무시한다
   on(t, type, fn, opt = {}) {
     t.addEventListener(type, e => {
       if (this.done || this.paused) return;
-      if (t === window && type === 'keydown' && e.target.closest?.('.hud button, .sheet button')) return;
+      // 상단 버튼을 누르거나 옮겨 다니는 키는 버튼의 것이다. 방향키는 게임이 받는다.
+      if (t === window && type === 'keydown' && [' ', 'Enter', 'Tab'].includes(e.key) && e.target.closest?.('.hud, .sheet')) return;
       fn(e);
     }, { ...opt, signal: this.signal });
   }
   pause(on) {
     if (on && !this.paused) window.dispatchEvent(new Event('blur')); // 잡고 있던 것을 놓게 한다
+    if (on && !this.paused) this.focused = this.root.contains(document.activeElement) ? document.activeElement : null;
+    const back = !on && this.paused && this.focused;
     this.paused = on; this.root.inert = on;
+    if (back) back.focus({ preventScroll: true });
   }
   after(ms, fn) { const id = setTimeout(() => { this.timers.delete(id); if (!this.done) fn(); }, ms); this.timers.add(id); return id; }
   el(tag, cls = '', { x, y, html, text } = {}, parent = this.root) {
@@ -231,7 +237,7 @@ export class Stage {
     let raw = 0;
     const push = d => { raw += d; g.set(filter ? filter(raw, g) : raw); };
     this.drag(el, {
-      start: () => { raw = g.v; },
+      start: () => { raw = g.v; if (!g.full) el.animate({ translate: ['0 0', '5px -3px', '-3px 2px', '0 0'] }, 180); }, // 잡혔다는 작은 반응
       move: (_, d) => push((axis === 'x' ? d.x : axis === 'y' ? -d.y : d.x - d.y) / (typeof px === 'function' ? px() : px) * max),
     });
     this.on(el, 'keydown', e => {

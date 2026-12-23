@@ -16,7 +16,8 @@ export default [
     setup(s) {
       const spots = [[68, 84], [34, 32], [66, 50], [32, 70], [68, 34], [36, 88]];
       let n = 0, wait = 0;
-      const g = s.gauge({ x: 40, y: 55, len: .42, filter: v => (n < spots.length ? (flee(), g.v) : v) });
+      const g = s.gauge({ x: 40, y: 55, len: .42, filter: v => (n < spots.length ? g.v : v),
+        keys: (_, e) => { if (n < spots.length && !e.repeat) flee(); } });
       g.el.style.transition = 'left .18s,top .18s';
       s.tick(dt => { wait -= dt; });
       const run = e => {

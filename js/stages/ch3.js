@@ -59,7 +59,9 @@ export default [
   { title: '복권', sub: '긁으세요. 당첨은 보장합니다.',
     hints: ['은박을 문지르면 벗겨집니다.', '긁어낸 자리에 게이지 세 개가 있습니다. 손잡이가 보이면 잡아서 당기세요.'],
     setup(s) {
-      const gs = [s.gauge({ x: 40, y: 40, len: .5 }), s.gauge({ x: 60, y: 62, len: .5, angle: 180 }), s.gauge({ x: 45, y: 84, len: .6 })];
+      // 손잡이 자리를 긁어야 키보드로도 움직인다
+      const seen = g => { const r = g.thumb.getBoundingClientRect(), q = c.getBoundingClientRect(); return x.getImageData(r.x + r.width / 2 - q.x, r.y + r.height / 2 - q.y, 1, 1).data[3] < 40; };
+      const gs = [{ x: 40, y: 40, len: .5 }, { x: 60, y: 62, len: .5, angle: 180 }, { x: 45, y: 84, len: .6 }].map(o => s.gauge({ ...o, keys: seen }));
       const c = s.el('canvas'); c.style.cssText = 'position:absolute;left:3%;top:25%;width:94%;height:73%;border-radius:20px;z-index:6;cursor:crosshair';
       const x = c.getContext('2d', { willReadFrequently: true });
       let w = 0, h = 0;

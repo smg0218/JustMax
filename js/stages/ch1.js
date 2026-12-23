@@ -70,7 +70,7 @@ export default [
     setup(s) {
       s.gauge({ y: 58 });
       s.title.style.cssText = 'color:transparent;background:linear-gradient(90deg,var(--fill) calc(var(--p)*100%),var(--ink) 0);-webkit-background-clip:text;background-clip:text';
-      s.scrub(s.title, { px: () => Math.min(260, s.title.offsetWidth), label: '제목' });
+      s.scrub(s.title, { axis: 'xy', px: () => Math.min(260, s.title.offsetWidth), label: '제목' });
     } },
 
   { title: '정전', sub: '손전등은 드렸습니다.',

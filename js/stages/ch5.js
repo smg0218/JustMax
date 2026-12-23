@@ -53,8 +53,9 @@ export default [
   { title: '양보', sub: '하나를 올리면 다음 하나가 절반만큼 물러납니다.',
     hints: ['끝이 없어 보이지만 물러나는 폭이 계속 줄어듭니다.', '위, 가운데, 아래 순서로 끝까지 올리기를 몇 바퀴 반복하세요.'],
     setup(s) {
-      let base = 0, other = 0;
+      let base = 0, other = 0; // 한 번에 하나만 잡을 수 있다
       const gs = [0, 1, 2].map(i => s.gauge({ y: 40 + i * 22, len: .76, 
+        canGrab: () => !gs.some(x => x.dragging),
         onGrab: g => { base = g.v; other = gs[(i + 1) % 3].v; },
         // 한 번 끌어올린 양의 절반(내림)만큼 다음 게이지가 물러난다. 내림이라 언젠가는 끝난다.
         filter: (v, d, g) => { const o = gs[(i + 1) % 3]; if (!g.dragging) { base = g.v; other = o.v; } o.set(other - Math.floor(Math.max(0, clamp(v, 0, 100) - base) / 2)); return v; } }));
@@ -118,10 +119,10 @@ export default [
     } },
 
   { title: '총정리', sub: '지금까지 배운 것을 모두 쓰세요.',
-    hints: ['화면에 보이는 것은 일곱 개, MAX 표시는 아홉 개라고 합니다. 9번과 21번을 떠올려 보세요.', '제목을 오른쪽으로 끌고, 맨 위 MAX 표시도 끌고, 광고 뒤도 확인하세요. 새는 게이지는 마지막에 올리세요.'],
+    hints: ['화면에 보이는 것은 여섯 개, MAX 표시는 아홉 개라고 합니다. 8번, 9번, 21번을 떠올려 보세요.', '제목을 오른쪽으로 끌고, 맨 위 MAX 표시도 끌고, 광고 뒤도 확인하세요. 새는 게이지는 마지막에 올리세요.'],
     setup(s) {
       s.title.style.cssText = 'color:transparent;background:linear-gradient(90deg,var(--fill) calc(var(--p)*100%),var(--ink) 0);-webkit-background-clip:text;background-clip:text';
-      s.scrub(s.title, { px: 200, label: '제목' });
+      s.scrub(s.title, { axis: 'xy', px: 200, label: '제목' });
       s.scrub(s.counterEl, { px: () => s.counterEl.offsetWidth * .8, label: '카운터' });
       const o = { size: 44, ends: ['', ''] };
       s.gauge({ ...o, x: 32, y: 28, len: .44, angle: 180 });

@@ -6,7 +6,7 @@ const seeded = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 export default [
   { title: '물통', sub: '4리터 컵은 넘치면 전부 쏟아집니다.',
-    hints: ['5리터를 채워 3리터에 부으면 몇 리터가 남을까요?', '5를 채워 3에 붓고, 남은 2를 컵에 부으세요. 한 번 더 하면 4입니다. 마지막엔 5와 3도 가득 채우세요.'],
+    hints: ['5리터를 채워 3리터에 부으면 몇 리터가 남을까요?', '5를 채워 3에 붓고, 남은 2를 컵에 부으세요. 3을 비우고 한 번 더 하면 4입니다. 마지막엔 5와 3도 가득 채우세요.'],
     setup(s) {
       const cap = [5, 3, 4], v = [0, 0, 0]; let sel = -1;
       const jugs = cap.map((c, i) => {
@@ -57,16 +57,16 @@ export default [
       const bar = s.el('div', 'at', { x: 50, y: 58, html: '<div class="track" style="--s:60px;overflow:visible"><i style="position:absolute;left:80%;width:16%;top:0;bottom:0;background:var(--fill);border-radius:99px;display:grid;place-items:center;font:15px var(--display);color:var(--on)">MAX</i></div><div class="thumb" style="--s:48px;left:0;top:-23px;pointer-events:none"><span></span></div>' });
       bar.style.width = '84%';
       const pad = s.el('div', 'at', { x: 50, y: 58 }); pad.style.cssText += ';width:100%;height:52%;cursor:ns-resize';
-      const ball = bar.lastChild; let tilt = 0, p = .06, vel = 0, hold = 0, side = 1, ok = false;
-      s.drag(pad, { start: q => { side = q.x > s.W / 2 ? 1 : -1; }, move: (_, d) => { tilt = clamp(tilt + side * d.y / (s.W * .42) * 57, -16, 16); } });
+      const ball = bar.lastChild; let tilt = 0, p = .06, vel = 0, hold = 0, from, ok = false;
+      s.drag(pad, { start: q => { from = { side: q.x > s.W / 2 ? 1 : -1, y: q.y, tilt }; }, move: q => { tilt = clamp(from.tilt + from.side * (q.y - from.y) / (s.W * .42) * 57, -16, 16); } });
       s.on(window, 'keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); tilt = clamp(tilt + d, -16, 16); } });
       s.tick(dt => {
         if (Math.abs(tilt) < 1.6) { vel *= Math.exp(-5 * dt); if (Math.abs(vel) < .01) vel = 0; } else vel = (vel + Math.sin(tilt / 57) * 1.7 * dt) * Math.exp(-.9 * dt);
         p += vel * dt;
-        if (p < 0 || p > 1) { p = .06; vel = 0; tilt = 0; sfx.bad(); s.toast('떨어졌습니다.'); }
+        if (p < 0 || p > 1) { p = .06; vel = 0; tilt = 0; if (from) from.tilt = 0; sfx.bad(); s.toast('떨어졌습니다.'); }
         hold = p >= .8 && p <= .96 ? hold + dt : 0; ok = hold >= 1;
         bar.style.rotate = tilt + 'deg'; ball.style.left = p * 100 + '%';
-        ball.firstChild.textContent = hold > 0 ? 'MAX' : Math.min(99, Math.floor(p / .8 * 100)); ball.firstChild.style.rotate = -tilt + 'deg';
+        ball.firstChild.textContent = hold > 0 ? 'MAX' : Math.max(0, Math.min(99, Math.floor((p - .06) / .74 * 100))); ball.firstChild.style.rotate = -tilt + 'deg';
       });
       s.goal(() => ok);
     } },

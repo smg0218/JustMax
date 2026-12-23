@@ -54,7 +54,7 @@ function list() {
   app.querySelector('#home').onclick = () => go('#home');
   app.querySelectorAll('.tile').forEach(t => { t.onclick = () => go('#stage-' + t.dataset.n); });
   const w = app.querySelector('#wipe');
-  w.onclick = () => { if (w.dataset.sure) { store.reset(); list(); } else { w.dataset.sure = 1; w.textContent = '정말 지우려면 한 번 더 누르세요'; } };
+  w.onclick = () => { const now = performance.now(); if (w.dataset.sure) { if (now - w.dataset.sure > 500) { store.reset(); list(); } } else { w.dataset.sure = now; w.textContent = '정말 지우려면 한 번 더 누르세요'; } };
   app.querySelector('.now')?.scrollIntoView({ block: 'nearest' });
 }
 
@@ -74,7 +74,7 @@ function play(n) {
   let sheet, level = 0;
   const low = matchMedia('(max-height:430px)'), sync = () => s.pause(low.matches || (!!sheet && !s.hintSlot));
   low.addEventListener('change', sync, { signal: s.signal });
-  const close = () => { sheet?.remove(); sheet = null; sync(); };
+  const close = () => { if (sheet) dispatchEvent(new Event('blur')); sheet?.remove(); sheet = null; sync(); };
   $('#hint').onclick = () => {
     if (s.done) return;
     if (sheet) return close();
@@ -97,7 +97,7 @@ function play(n) {
     };
     draw(); root.append(sheet); sync(); sheet.querySelector('#hx').focus({ preventScroll: true });
   };
-  addEventListener('keydown', e => { if (e.key === 'Escape') close(); }, { signal: s.signal });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && sheet) { e.stopImmediatePropagation(); close(); } }, { signal: s.signal });
   sync();
   s.start(() => {
     store.clear(n); document.body.dataset.state = 'cleared';
