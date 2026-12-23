@@ -108,7 +108,7 @@ export default [
     setup(s) {
       let order; do order = shuffle([0, 1, 2, 3, 4]); while (order.join('') === '01234');
       s.hints = ['몇 초마다 다섯 개가 차례로 깜빡입니다. 그 순서대로 올리세요.', `왼쪽부터 세어 ${order.map(i => i + 1 + '번째').join(', ')} 순서입니다.`];
-      let step = 0, t = 0;
+      let step = 0, t = -.8;
       const gs = [0, 1, 2, 3, 4].map(i => s.gauge({ x: 14 + i * 18, y: 60, len: .48, angle: -90, size: 50, onChange(g) {
         if (!g.full) return;
         if (order[step] === i) { step++; return; }
@@ -117,7 +117,7 @@ export default [
       // 다 올린 것은 다시 내릴 수 없다
       gs.forEach((g, i) => { g.o.filter = (v, d) => (order.indexOf(i) < step ? g.v : v); });
       s.tick(dt => {
-        t = (t + dt) % 4.2; const k = Math.floor(t / .55);
+        t = (t + dt) % 4.2; const k = t < 0 ? -1 : Math.floor(t / .55);
         gs.forEach((g, i) => { const on = t % .55 < .4 && order[k] === i; g.track.style.background = on ? 'var(--ink)' : ''; g.thumb.style.boxShadow = on ? '0 0 0 9px var(--fill)' : ''; });
       });
     } },

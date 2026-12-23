@@ -162,10 +162,12 @@ export default [
       const v = s.el('b', '', { x: 86, y: 95 }); v.style.cssText += ';padding:10px;font-size:18px;white-space:nowrap';
       parts.push(s.scrub(v, { px: 120, axis: 'xy', label: '버전', draw: g => { const n = Math.floor(g.v); v.textContent = 'v' + String(n).padStart(3, '0').split('').join('.'); v.style.color = g.full ? 'var(--fill)' : ''; } }));
       let told = false;
-      s.gauge({ y: 76, len: .8, size: 72, filter(n, d, g) {
+      const main = s.gauge({ y: 76, len: .8, size: 72, filter(n, d, g) {
         if (n < 99 || parts.every(p => p.full)) return n;
         if (!told) { told = true; s.say('1이 모자랍니다. 어디 갔을까요?'); sfx.bad(); g.shake(); }
         return 99;
       } });
+      let ready = false;
+      s.tick(() => { if (ready === parts.every(p => p.full)) return; ready = !ready; main.el.classList.toggle('warn', ready); if (ready) s.say('1을 찾았습니다. 이제 손잡이를 끝까지 올리세요.'); });
     } },
 ];
