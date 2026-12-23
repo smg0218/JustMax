@@ -79,9 +79,10 @@ function play(n) {
     if (s.done) return;
     if (sheet) return close();
     sheet = document.createElement('div'); sheet.className = 'sheet';
+    const hints = s.hints || def.hints; // 배치가 매번 바뀌는 스테이지는 힌트도 그때 만든다
     const draw = () => {
-      sheet.innerHTML = `<h3>힌트</h3>${def.hints.slice(0, level + 1).map(h => `<p>${h}</p>`).join('')}<div class="slot" hidden></div>
-        <div class="btns"><button id="hx">닫기</button>${level < def.hints.length - 1 ? '<button id="hm">힌트 더 보기</button>' : n < 50 ? '<button id="hs">이 스테이지 건너뛰기</button>' : ''}</div>`;
+      sheet.innerHTML = `<h3>힌트</h3>${hints.slice(0, level + 1).map(h => `<p>${h}</p>`).join('')}<div class="slot" hidden></div>
+        <div class="btns"><button id="hx">닫기</button>${level < hints.length - 1 ? '<button id="hm">힌트 더 보기</button>' : n < 50 ? '<button id="hs">이 스테이지 건너뛰기</button>' : ''}</div>`;
       sheet.querySelector('#hx').onclick = close;
       sheet.querySelector('#hm')?.addEventListener('click', () => { level++; draw(); });
       const hs = sheet.querySelector('#hs'), born = performance.now();

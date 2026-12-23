@@ -2,8 +2,6 @@
 import { clamp } from '../core.js';
 import { sfx } from '../sound.js';
 
-const seeded = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-
 export default [
   { title: '물통', sub: '4리터 컵은 넘치면 전부 쏟아집니다.',
     hints: ['5리터를 채워 3리터에 부으면 몇 리터가 남을까요?', '5를 채워 3에 붓고, 남은 2를 컵에 부으세요. 3을 비우고 한 번 더 하면 4입니다. 마지막엔 5와 3도 가득 채우세요.'],
@@ -180,13 +178,14 @@ export default [
       const g = s.gauge({ y: 92.5, max: 12, readonly: true, len: .76, size: 40 });
       const b = s.el('div', 'at', { x: 50, y: 83, html: '<i style="position:absolute;inset:0 0 0;background:var(--fill);border-radius:12px 12px 50px 50px"></i>' }); b.style.cssText += ';width:92px;height:40px';
       const area = s.el('div'); area.style.cssText = 'position:absolute;inset:0;cursor:ew-resize'; 
-      let x = 50, next = .3, k = 0, items = []; const r = seeded(77);
+      let x = 50, next = .3, k = 0, items = []; const r = Math.random; let bads = 0;
       const mv = d => { x = clamp(x + d, 8, 92); b.style.left = x + '%'; };
       s.drag(area, { move: (_, d) => mv(d.x / s.W * 100) });
       s.on(window, 'keydown', e => { const d = { ArrowRight: 7, ArrowLeft: -7 }[e.key]; if (d) { e.preventDefault(); mv(d); } });
       s.tick(dt => {
         if ((next -= dt) <= 0) {
-          next = .62; const bad = ++k % 3 === 0, e = s.el('div', 'at', { x: 0, y: 0 });
+          next = .62; const bad = ++k > 2 && bads < 2 && r() < .36, e = s.el('div', 'at', { x: 0, y: 0 });
+          bads = bad ? bads + 1 : 0;
           e.style.cssText += `;width:32px;height:32px;pointer-events:none;border-radius:${bad ? 5 : 50}%;background:${bad ? 'var(--ink)' : 'var(--fill)'}`;
           items.push({ e, bad, x: 10 + r() * 80, y: 20 });
         }
@@ -206,7 +205,7 @@ export default [
       c.style.cssText += ';width:min(82vw,48vh,440px);aspect-ratio:1;border-radius:14px;background:var(--track)';
       const css = getComputedStyle(document.body), col = n => css.getPropertyValue(n).trim(), ink = col('--ink'), fill = col('--fill');
       const g = s.gauge({ y: 95, max: 15, value: 3, min: 0, readonly: true, len: .76, size: 38, ends: ['', ''] });
-      const r = seeded(5); let body, dir, q, food, t = 0, go = false;
+      const r = Math.random; let body, dir, q, food, t = 0, go = false;
       const put = () => { do food = [r() * N | 0, r() * N | 0]; while (body.some(b => b[0] === food[0] && b[1] === food[1])); };
       const init = () => { body = [[5, 6], [4, 6], [3, 6]]; dir = [1, 0]; q = []; go = false; put(); g.set(3); };
       const turn = (dx, dy) => { const l = q.at(-1) || dir; if ((l[0] === -dx && l[1] === -dy)) return; go = true; if (q.length < 3 && !(l[0] === dx && l[1] === dy)) q.push([dx, dy]); };

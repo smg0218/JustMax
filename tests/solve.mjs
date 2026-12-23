@@ -55,12 +55,14 @@ const S = {
   21: async k => { const b = await k.box('.count'); await k.line(b.l + 5, b.y, b.l + b.w + 15, b.y); },
   22: async k => { const b = await k.A(); await k.line(b.x, b.t + b.h * .95, b.x, b.t + b.h * .1); },
   23: async k => { for (let i = 0; i < 7; i++) await k.pull(i); },
-  24: k => k.pull(3),
+  24: async k => { const T = await k.page.locator('#arena > b').allTextContents(); await k.pull(T.indexOf('100')); },
   25: async k => { for (let i = 0; i < 4; i++) await k.by(k.page.locator('.para b').nth(i), 145, 0); },
   26: async k => { await k.pull(1, .45); await k.pull(0); await k.pull(1); },
   27: async k => { const b = await k.box('canvas'); await k.m.move(b.l + 30, b.t + 30); await k.m.down(); for (let y = 10; y < b.h; y += 45) { await k.m.move(b.l + 5, b.t + y); await k.m.move(b.l + b.w - 5, b.t + y); await k.m.move(b.l + b.w - 5, b.t + y + 22); await k.m.move(b.l + 5, b.t + y + 22); } await k.m.up(); await k.all(3); },
   28: k => k.sleep(15800),
-  29: async k => { for (const i of [2, 0, 4, 1, 3]) await k.pull(i); },
+  29: async k => { // 깜빡이는 순서를 눈으로 보고 외운다
+    const order = await k.page.evaluate(async () => { const on = () => [...document.querySelectorAll('.g')].findIndex(g => g.querySelector('.thumb').style.boxShadow); const w = () => new Promise(requestAnimationFrame); let dark = performance.now(), l = -1; for (;;) { const o = on(); if (o >= 0) { if (performance.now() - dark > 700) break; dark = performance.now(); } await w(); } const r = []; while (r.length < 5) { const o = on(); if (o >= 0 && o !== l) r.push(o); l = o; await w(); } return r; });
+    for (const i of order) await k.pull(i); },
   30: async k => { const p = await k.page.evaluate(() => { const r = document.querySelector('#arena').getBoundingClientRect(); return document.querySelector('polyline').getAttribute('points').split(' ').map(s => s.split(',').map(Number)).map(([x, y]) => [x + r.x, y + r.y]); }); await k.m.move(...p[0]); await k.m.down(); for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 20); for (let j = 1; j <= n; j++) await k.m.move(a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n); } await k.m.up(); },
   31: async k => { const j = i => k.page.locator('#arena > button:not(.pbtn)').nth(i).click(), f = i => k.page.locator('.pbtn').nth(i).click(); await f(0); await j(0); await j(1); await j(0); await j(2); await f(3); await f(0); await j(0); await j(1); await j(0); await j(2); await f(0); await f(2); },
   32: async k => { for (const i of [0, 4, 5, 7]) await k.page.locator('.cell').nth(i).click(); },
@@ -92,12 +94,12 @@ const S = {
     }
   },
   41: async k => { await k.page.locator('#hint').click(); await k.sleep(400); await k.pull(0); },
-  42: async k => { for (const [a, b] of [[0, 7], [1, 6], [2, 10], [3, 11], [4, 8], [5, 9]]) { await k.page.locator('.cell').nth(a).click(); await k.page.locator('.cell').nth(b).click(); } },
+  42: async k => { const c = i => k.page.locator('.cell').nth(i), V = { '1/2': 50, '1/5': 20, 1: 100, '3/4': 75, 0: 0, '1/4': 25 }, seen = []; for (let i = 0; i < 12; i += 2) { const on = async j => await c(j).evaluate(e => e.classList.contains('on')); await c(i).click(); await c(i + 1).click(); for (const j of [i, i + 1]) { const s = await c(j).textContent(); seen[j] = await on(j) ? null : V[s] ?? parseInt(s); } await k.sleep(900); } for (let i = 0; i < 12; i++) if (seen[i] != null) { const j = seen.indexOf(seen[i], i + 1); if (j < 0) continue; await c(i).click(); await c(j).click(); } },
   43: async k => { for (let i = 0; i < 64; i++) { const c = k.page.locator('.cell').nth(i); if (!await c.evaluate(e => e.classList.contains('on'))) await k.press(c); } },
   44: async k => { for (let i = 0; i < 3; i++) for (let t = 0; t < 12; t++) { let g = await k.g(i); await k.m.move(g.x, g.y); await k.m.down(); g = await k.g(i); await k.m.move(g.x + (g.hi[0] - g.lo[0]) * .6, g.y + (g.hi[1] - g.lo[1]) * .6); await k.m.move(g.x + (g.hi[0] - g.lo[0]) * 1.1, g.y + (g.hi[1] - g.lo[1]) * 1.1); await k.m.up(); if ((await k.g(i)).v >= 100) break; } },
   45: async k => { for (let i = 0; i < 40 && !await k.won(); i++) { const g = await k.g(i % 3); await k.line(g.x, g.y, g.hi[0] + 20, g.y); } },
   46: async k => { for (const [i, f] of [[0, 5 / 9], [1, .8], [2, 3 / 8], [3, .5], [4, .7]]) await k.pull(i, f); },
-  47: async k => { await k.sleep(3800); const p = [24, 18, 19, 20, 26, 27, 28, 22, 16, 10, 9, 8, 7, 1, 2, 3, 4, 5]; const c = i => k.box(k.page.locator('.cell').nth(i)); let b = await c(30); await k.m.move(b.x, b.y); await k.m.down(); for (const i of p) { b = await c(i); await k.m.move(b.x, b.y); } await k.m.up(); },
+  47: async k => { const p = await k.page.evaluate(async () => { const r = [30], t = performance.now(); while (performance.now() - t < 3300) { let on = [...document.querySelectorAll('.cell')].flatMap((e, i) => (e.classList.contains('on') && !r.includes(i) ? [i] : [])); while (on.length) { const n = on.find(i => [1, 6].includes(Math.abs(i - r.at(-1)))); if (n == null) break; r.push(n); on = on.filter(i => i !== n); } await new Promise(requestAnimationFrame); } return r; }); await k.sleep(700); const c = i => k.box(k.page.locator('.cell').nth(i)); let b = await c(30); await k.m.move(b.x, b.y); await k.m.down(); for (const i of p.slice(1)) { b = await c(i); await k.m.move(b.x, b.y); } await k.m.up(); },
   48: async k => { for (let t = 0; t < 30 && !await k.won(); t++) { const g = await k.g(0), L = g.hi[0] - g.lo[0]; await k.m.move(g.x, g.y); await k.m.down(); for (const [i, to] of [[0, .375], [1, .625], [2, 1.03]]) { await k.page.waitForFunction(i => { const l = document.querySelectorAll('.lane')[i], r = l.getBoundingClientRect(), m = r.y + r.height / 2, dir = i === 1 ? -1 : 1; return [...l.children].some(c => { const q = c.getBoundingClientRect(), d = (m - q.y - q.height / 2) * dir; return d < -62 && d > -85; }); }, i); await k.m.move(g.lo[0] + L * to, g.y, { steps: 3 }); } await k.m.up(); } },
   49: async k => {
     let b = await k.box('h2'); await k.line(b.l + 5, b.y, b.l + 215, b.y); b = await k.box('.count'); await k.line(b.l + 4, b.y, b.l + b.w + 12, b.y);

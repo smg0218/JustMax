@@ -1,5 +1,5 @@
 // 21~30: 안 보입니다
-import { clamp } from '../core.js';
+import { clamp, shuffle } from '../core.js';
 import { sfx } from '../sound.js';
 
 export default [
@@ -31,13 +31,14 @@ export default [
     } },
 
   { title: '짝퉁', sub: '진짜 100은 하나뿐입니다.',
-    hints: ['끝에 적힌 100을 자세히 보세요. 글자가 섞여 있습니다.', '숫자 1과 숫자 0 두 개로 된 것은 위에서 네 번째입니다.'],
     setup(s) {
-      const gs = ['1OO', 'I00', '10O', '100', 'l00', '1O0'].map((t, i) => s.gauge({
+      const T = shuffle(['1OO', 'I00', '10O', '100', 'l00', '1O0']);
+      s.hints = ['끝에 적힌 100을 자세히 보세요. 글자가 섞여 있습니다.', `숫자 1과 숫자 0 두 개로 된 것은 위에서 ${['첫', '두', '세', '네', '다섯', '여섯'][T.indexOf('100')]} 번째입니다.`];
+      const gs = T.map((t, i) => s.gauge({
         y: 30 + i * 12.5, len: .66, x: 44, size: 46, goal: t === '100', ends: ['0', ''],
         onChange(g) { if (g.full && t !== '100') { g.drop(); sfx.bad(); s.toast('짝퉁입니다. 전부 압수.'); gs.forEach(x => { x.drop(); x.set(0); }); } },
       }));
-      ['1OO', 'I00', '10O', '100', 'l00', '1O0'].forEach((t, i) => { const e = s.el('b', '', { x: 91, y: 30 + i * 12.5, text: t }); e.style.cssText += ';font:700 28px/1 var(--text);pointer-events:none'; });
+      T.forEach((t, i) => { const e = s.el('b', '', { x: 91, y: 30 + i * 12.5, text: t }); e.style.cssText += ';font:700 28px/1 var(--text);pointer-events:none'; });
     } },
 
   { title: '일기', sub: '최고의 하루로 고쳐 주세요.',
@@ -104,9 +105,10 @@ export default [
     } },
 
   { title: '순서', sub: '반짝이는 순서를 지키세요.',
-    hints: ['몇 초마다 다섯 개가 차례로 깜빡입니다. 그 순서대로 올리세요.', '3번째, 1번째, 5번째, 2번째, 4번째 순서입니다.'],
     setup(s) {
-      const order = [2, 0, 4, 1, 3]; let step = 0, t = 0;
+      let order; do order = shuffle([0, 1, 2, 3, 4]); while (order.join('') === '01234');
+      s.hints = ['몇 초마다 다섯 개가 차례로 깜빡입니다. 그 순서대로 올리세요.', `왼쪽부터 세어 ${order.map(i => i + 1 + '번째').join(', ')} 순서입니다.`];
+      let step = 0, t = 0;
       const gs = [0, 1, 2, 3, 4].map(i => s.gauge({ x: 14 + i * 18, y: 60, len: .48, angle: -90, size: 50, onChange(g) {
         if (!g.full) return;
         if (order[step] === i) { step++; return; }

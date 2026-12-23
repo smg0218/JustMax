@@ -1,5 +1,5 @@
 // 41~50: 진짜 최대
-import { clamp } from '../core.js';
+import { clamp, shuffle } from '../core.js';
 import { sfx } from '../sound.js';
 
 export default [
@@ -10,7 +10,7 @@ export default [
   { title: '짝 맞추기', sub: '값이 같은 것끼리 짝지으세요.',
     hints: ['카드 두 장을 뒤집어 같은 값이면 남습니다. 표기는 다를 수 있습니다.', '1/2은 50%, 1/4은 25%, 1/5은 20%, 3/4은 75%, 1은 100%, 0은 0%입니다.'],
     setup(s) {
-      const F = ['1/2', '20%', '1', '3/4', '0%', '25%', '1/5', '50%', '0', '1/4', '100%', '75%'], V = [50, 20, 100, 75, 0, 25, 20, 50, 0, 25, 100, 75];
+      const D = shuffle([['1/2', 50], ['50%', 50], ['1/5', 20], ['20%', 20], ['1', 100], ['100%', 100], ['3/4', 75], ['75%', 75], ['0', 0], ['0%', 0], ['1/4', 25], ['25%', 25]]), F = D.map(d => d[0]), V = D.map(d => d[1]);
       const box = s.el('div', 'at', { x: 50, y: 59 }); box.style.cssText += ';width:min(92%,440px);height:74%;display:grid;grid-template-columns:repeat(3,1fr);gap:10px';
       const ok = new Set(); let open = [], lock = false;
       const cs = F.map((_, i) => { const b = s.el('button', 'cell', {}, box); b.style.cssText = 'position:static;font-size:30px'; s.on(b, 'click', () => {
@@ -78,9 +78,16 @@ export default [
     } },
 
   { title: '기억의 길', sub: '길은 잠깐만 보여 드립니다.',
-    hints: ['틀리면 길을 다시 보여 줍니다. 두세 칸씩 끊어서 외우세요.', '0에서 위로 2, 오른쪽 2, 아래 1, 오른쪽 2, 위로 3, 왼쪽 3, 위로 1, 오른쪽 4입니다.'],
     setup(s) {
-      const N = 6, path = [30, 24, 18, 19, 20, 26, 27, 28, 22, 16, 10, 9, 8, 7, 1, 2, 3, 4, 5]; const SHOW = 3.6; let k = 1, show = SHOW;
+      const N = 6, SHOW = 3.6;
+      // 두 가지 길을 대각선으로 뒤집거나 거꾸로 돌려 여덟 가지로 만든다. 시작은 늘 왼쪽 아래, 끝은 오른쪽 위.
+      let P = shuffle([[30, 24, 18, 19, 20, 26, 27, 28, 22, 16, 10, 9, 8, 7, 1, 2, 3, 4, 5], [30, 31, 32, 26, 20, 19, 18, 12, 6, 7, 8, 14, 15, 21, 27, 28, 29, 23, 17, 11, 5]])[0].map(i => [i / N | 0, i % N]);
+      if (Math.random() < .5) P = P.map(([r, c]) => [5 - c, 5 - r]);
+      if (Math.random() < .5) P = P.map(([r, c]) => [5 - r, 5 - c]).reverse();
+      const path = P.map(([r, c]) => r * N + c), run = [];
+      path.slice(1).forEach((i, j) => { const d = { 1: '오른쪽', [-1]: '왼쪽', [N]: '아래', [-N]: '위' }[i - path[j]]; if (run.at(-1)?.[0] === d) run.at(-1)[1]++; else run.push([d, 1]); });
+      s.hints = ['틀리면 길을 다시 보여 줍니다. 두세 칸씩 끊어서 외우세요.', `0에서 출발해 ${run.map(r => r.join(' ')).join(', ')}칸입니다.`];
+      let k = 1, show = SHOW;
       const box = s.el('div', 'at', { x: 50, y: 59 }); box.style.cssText += `;width:min(92%,62vh,480px);aspect-ratio:1;display:grid;grid-template:repeat(${N},1fr)/repeat(${N},1fr);gap:6px`;
       const cs = [...Array(36)].map((_, i) => { const e = s.el('div', 'cell', {}, box); e.style.cssText = 'position:static;display:grid;place-items:center;pointer-events:none'; e.dataset.i = i; return e; });
       const draw = () => cs.forEach((e, i) => { const j = path.indexOf(i); e.classList.toggle('on', show > 0 ? j >= 0 && j < (SHOW - show) / .1 + 1 : j >= 0 && j < k); e.textContent = i === 30 ? '0' : i === 5 ? '100' : ''; });
