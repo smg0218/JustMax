@@ -1,0 +1,232 @@
+// 31~40: 머리를 씁니다
+import { clamp } from '../core.js';
+import { sfx } from '../sound.js';
+
+const seeded = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+export default [
+  { title: '물통', sub: '4리터 컵은 넘치면 전부 쏟아집니다.',
+    hints: ['5리터를 채워 3리터에 부으면 몇 리터가 남을까요?', '5를 채워 3에 붓고, 남은 2를 컵에 부으세요. 한 번 더 하면 4입니다. 마지막엔 5와 3도 가득 채우세요.'],
+    setup(s) {
+      const cap = [5, 3, 4], v = [0, 0, 0]; let sel = -1;
+      const jugs = cap.map((c, i) => {
+        const b = s.el('button', 'at', { x: 20 + i * 30, y: 80 - c * 5 });
+        b.style.cssText += `;width:26%;height:${c * 10}%;border-radius:0 0 20px 20px;background:var(--track);border:4px solid var(--ink);border-top:0;overflow:hidden;font:26px/1.2 var(--display);padding:0`;
+        b.innerHTML = '<i style="position:absolute;left:0;right:0;bottom:0;background:var(--fill);transition:height .2s"></i><span style="position:relative"></span>';
+        s.goal(() => v[i] === c);
+        s.on(b, 'click', () => {
+          if (sel < 0) { if (i < 2 && v[i]) sel = i; else s.toast(i === 2 ? '컵에는 붓기만 됩니다.' : '비어 있습니다. 먼저 채우세요.'); }
+          else if (sel === i) sel = -1;
+          else {
+            if (i === 2 && v[sel] + v[2] > 4) { v[2] = 0; v[sel] = 0; sfx.bad(); s.toast('넘쳤습니다. 다 쏟았네요.'); }
+            else { const m = Math.min(v[sel], c - v[i]); v[sel] -= m; v[i] += m; sfx.pop(); }
+            sel = -1;
+          }
+          draw();
+        });
+        return b;
+      });
+      [0, 1].forEach(i => [['채우기', cap[i]], ['비우기', 0]].forEach(([text, to], j) => {
+        const b = s.el('button', 'pbtn', { x: 20 + i * 30, y: 86.5 + j * 9, text }); b.style.cssText += ';font-size:17px;padding:0 12px;min-height:40px';
+        s.on(b, 'click', () => { v[i] = to; sel = -1; sfx.pop(); draw(); });
+      }));
+      const tip = s.el('b', '', { x: 80, y: 90, text: '' }); tip.style.cssText += ';text-align:center;width:36%;font-size:15px';
+      const draw = () => {
+        jugs.forEach((b, i) => { b.firstChild.style.height = v[i] / cap[i] * 100 + '%'; b.lastChild.textContent = `${v[i]}/${cap[i]}`; b.lastChild.style.color = v[i] === cap[i] ? 'var(--on)' : 'var(--ink)'; b.style.boxShadow = sel === i ? '0 0 0 6px var(--fill)' : ''; b.setAttribute('aria-label', `${cap[i]}리터 통, 현재 ${v[i]}`); });
+        tip.textContent = sel < 0 ? '통을 누르고, 부을 곳을 누르세요.' : '어디에 부을까요?';
+      };
+      draw();
+    } },
+
+  { title: '이웃 사이', sub: '누르면 옆집도 바뀝니다. 전부 1로.',
+    hints: ['상하좌우 이웃이 함께 뒤집힙니다. 같은 칸을 두 번 누르면 원래대로입니다.', '‘다시’를 누른 뒤 왼쪽 위, 한가운데, 오른쪽 가운데, 아래 가운데를 한 번씩 누르세요.'],
+    setup(s) {
+      const on = Array(9).fill(true);
+      const flip = i => { for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i % 3 + dx, y = (i / 3 | 0) + dy; if (x >= 0 && x < 3 && y >= 0 && y < 3) on[y * 3 + x] = !on[y * 3 + x]; } };
+      [0, 4, 5, 7].forEach(flip);
+      const box = s.el('div', 'at', { x: 50, y: 60 });
+      box.style.cssText += ';width:min(86%,60vh,440px);aspect-ratio:1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px';
+      const cs = on.map((_, i) => { const b = s.el('button', 'cell', {}, box); b.style.cssText = 'position:static;font-size:44px'; s.goal(() => on[i]); s.on(b, 'click', () => { flip(i); sfx.pop(); draw(); }); return b; });
+      const draw = () => cs.forEach((b, i) => { b.textContent = +on[i]; b.classList.toggle('on', on[i]); });
+      draw();
+    } },
+
+  { title: '균형', sub: '공을 MAX 칸 안에 1초간 세우세요.',
+    hints: ['막대의 양 끝을 잡고 기울이면 공이 구릅니다. 떨어지면 처음부터입니다.', '살짝 기울여 천천히 굴리고, MAX 칸 직전에 반대로 기울여 멈추세요. 막대가 거의 수평이면 공이 섭니다.'],
+    setup(s) {
+      const bar = s.el('div', 'at', { x: 50, y: 58, html: '<div class="track" style="--s:60px;overflow:visible"><i style="position:absolute;left:80%;width:16%;top:0;bottom:0;background:var(--fill);border-radius:99px;display:grid;place-items:center;font:15px var(--display);color:var(--on)">MAX</i></div><div class="thumb" style="--s:48px;left:0;top:-23px;pointer-events:none"><span></span></div>' });
+      bar.style.width = '84%';
+      const pad = s.el('div', 'at', { x: 50, y: 58 }); pad.style.cssText += ';width:100%;height:52%;cursor:ns-resize';
+      const ball = bar.lastChild; let tilt = 0, p = .06, vel = 0, hold = 0, side = 1, ok = false;
+      s.drag(pad, { start: q => { side = q.x > s.W / 2 ? 1 : -1; }, move: (_, d) => { tilt = clamp(tilt + side * d.y / (s.W * .42) * 57, -16, 16); } });
+      s.on(window, 'keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); tilt = clamp(tilt + d, -16, 16); } });
+      s.tick(dt => {
+        if (Math.abs(tilt) < 1.6) { vel *= Math.exp(-5 * dt); if (Math.abs(vel) < .01) vel = 0; } else vel = (vel + Math.sin(tilt / 57) * 1.7 * dt) * Math.exp(-.9 * dt);
+        p += vel * dt;
+        if (p < 0 || p > 1) { p = .06; vel = 0; tilt = 0; sfx.bad(); s.toast('떨어졌습니다.'); }
+        hold = p >= .8 && p <= .96 ? hold + dt : 0; ok = hold >= 1;
+        bar.style.rotate = tilt + 'deg'; ball.style.left = p * 100 + '%';
+        ball.firstChild.textContent = Math.min(99, Math.floor(p / .8 * 100)); ball.firstChild.style.rotate = -tilt + 'deg';
+      });
+      s.goal(() => ok);
+    } },
+
+  { title: '콘센트', sub: '손잡이가 없으면 전기로 채웁니다.',
+    hints: ['콘센트 세 개 중 멀쩡한 건 하나뿐입니다.', '오른쪽 콘센트만 충전됩니다. 하나를 가득 채우면 뽑고 다음 것을 꽂으세요.'],
+    setup(s) {
+      const kinds = [-30, 0, 34];
+      const sock = [0, 1, 2].map(i => { const e = s.el('div', 'at', { x: 20 + i * 30, y: 89, html: '<i></i><i></i>' }); e.style.cssText += ';width:84px;height:64px;border-radius:16px;background:var(--ink);display:flex;gap:18px;place-content:center;align-items:center'; e.querySelectorAll('i').forEach(k => { k.style.cssText = 'width:10px;height:22px;border-radius:4px;background:var(--bg)'; }); return { e, used: null }; });
+      const svg = s.el('div', 'svgfull', { html: '<svg class="svgfull"></svg>' }).firstChild;
+      s.root.append(svg.parentNode);
+      [0, 1, 2].forEach(i => {
+        const g = s.gauge({ x: 46, y: 30 + i * 12, len: .66, readonly: true, value: 10 });
+        const home = [22 + i * 28, 70], plug = s.el('div', 'at', { x: home[0], y: home[1], html: '⚡' });
+        plug.textContent = 'ABC'[i]; plug.style.cssText += ';width:56px;height:56px;border-radius:14px;background:var(--fill);color:var(--on);display:grid;place-items:center;font:26px var(--display);cursor:grab;z-index:5';
+        const tag = s.el('b', '', { x: 92, y: 30 + i * 12, text: 'ABC'[i] }); tag.style.cssText += ';font:26px var(--display)';
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'path'); line.setAttribute('fill', 'none'); line.setAttribute('stroke', 'var(--ink)'); line.setAttribute('stroke-width', 4); svg.append(line);
+        let x = home[0], y = home[1], at = -1;
+        const draw = () => { plug.style.left = x + '%'; plug.style.top = y + '%'; const X = x / 100 * s.W, Y = y / 100 * s.H, X0 = s.W * .92, Y0 = s.H * (.33 + i * .12); line.setAttribute('d', `M${X0} ${Y0} C${X0} ${Y0 + 70} ${X} ${Y - 90} ${X} ${Y - 24}`); };
+        s.drag(plug, {
+          start: () => { if (at >= 0) sock[at].used = null; at = -1; },
+          move: (_, d) => { x = clamp(x + d.x / s.W * 100, 4, 96); y = clamp(y + d.y / s.H * 100, 24, 97); draw(); },
+          end: () => {
+            const k = sock.findIndex((_, j) => Math.abs(x - 20 - j * 30) * s.W / 100 < 55 && Math.abs(y - 89) * s.H / 100 < 60);
+            if (k >= 0 && sock[k].used == null) { at = k; sock[k].used = i; x = 20 + k * 30; y = 89; sfx.pop(); if (kinds[k] === 0) s.toast('반응이 없습니다.'); if (kinds[k] < 0) { sfx.bad(); s.toast('방전되고 있습니다!'); } }
+            else { [x, y] = home; }
+            draw();
+          },
+        });
+        s.tick(dt => { if (at >= 0) g.set(g.v + kinds[at] * dt); });
+        const old = s.resized; s.resized = () => { old?.(); draw(); };
+        draw();
+      });
+    } },
+
+  { title: '예산', sub: '다 더해서 <b id="cap"></b>을 넘을 수 없습니다.',
+    hints: ['한도를 넘기면 다른 게이지가 깎입니다. 그런데 한도는 누가 정했을까요?', '설명 문장 속의 한도 숫자를 잡고 오른쪽으로 끌어 400까지 올리세요.'],
+    setup(s) {
+      const b = s.subEl.querySelector('#cap'); b.style.cssText = 'pointer-events:auto;font-size:26px;padding:4px';
+      const cap = s.scrub(b, { max: 400, value: 100, px: 200, label: '한도', draw: g => { b.textContent = Math.floor(g.v); }, onChange: () => fit() });
+      const gs = [0, 1, 2, 3].map(i => s.gauge({ y: 36 + i * 17, len: .74, onChange: g => fit(g) }));
+      let busy = false;
+      const fit = me => {
+        if (busy) return; busy = true;
+        const rest = gs.filter(g => g !== me), sum = rest.reduce((a, g) => a + g.v, 0), room = Math.max(0, cap.v - (me ? me.v : 0));
+        if (sum > room) rest.forEach(g => g.set(g.v * room / sum));
+        busy = false;
+      };
+    } },
+
+  { title: '박자', sub: '큰 원이 작은 원과 겹칠 때 누르세요.',
+    hints: ['성공하면 +1, 실패하면 -1입니다. 박자는 일정합니다.', '눈으로 보고 누르면 늦습니다. 하나, 둘, 셋 속으로 세며 미리 누르세요.'],
+    setup(s) {
+      const g = s.gauge({ y: 91, max: 10, readonly: true, len: .76 });
+      const pad = s.el('button', 'at', { x: 50, y: 53, text: '지금' });
+      pad.style.cssText += ';width:110px;height:110px;border-radius:50%;background:var(--ink);color:var(--bg);font:28px var(--display);z-index:2;touch-action:none';
+      const ring = s.el('div', 'at', { x: 50, y: 53 }); ring.style.cssText += ';width:110px;height:110px;border-radius:50%;box-shadow:0 0 0 7px var(--fill);pointer-events:none';
+      const T = 1.15; let t = 0, beat = 0, used = -1;
+      const hit = e => {
+        e.preventDefault();
+        const near = Math.round(t / T), off = Math.abs(t - near * T);
+        if (near > 0 && off < .17 && used !== near) { used = near; g.set(g.v + 1); sfx.pop(); pad.textContent = '좋아요'; } else { g.set(g.v - 1); sfx.bad(); pad.textContent = '땡'; }
+      };
+      s.on(pad, 'pointerdown', hit); s.on(window, 'keydown', e => { if (e.key === ' ' && !e.repeat) hit(e); });
+      s.tick(dt => { t += dt; ring.style.scale = 1 + (1 - (t % T) / T) * 1.5; if (Math.floor(t / T) !== beat) { beat = Math.floor(t / T); pad.style.scale = 1.12; s.after(110, () => { pad.style.scale = 1; pad.textContent = '지금'; }); } });
+    } },
+
+  { title: '하루의 끝', sub: '하루에도 최댓값이 있습니다.',
+    hints: ['하루의 가장 늦은 시각은 몇 시 몇 분일까요?', '긴바늘을 돌려 23:59에 맞추고 손을 떼세요. 넘기면 0:00이니 되감으면 됩니다.'],
+    setup(s) {
+      let m = 20 * 60 + 40;
+      const d = s.el('div', 'at', { x: 50, y: 49, html: `${[...Array(12)].map((_, i) => `<i style="position:absolute;inset:0;rotate:${i * 30}deg"><u style="position:absolute;left:calc(50% - 3px);top:4%;width:6px;height:${i % 3 ? 5 : 10}%;background:var(--knobink)"></u></i>`).join('')}<i class="hh"></i><i class="mm"></i>` });
+      d.style.cssText += ';width:min(76vw,44vh,340px);aspect-ratio:1;border-radius:50%;background:var(--knob);cursor:grab';
+      const [hh, mm] = [d.querySelector('.hh'), d.querySelector('.mm')];
+      hh.style.cssText = 'position:absolute;left:calc(50% - 7px);top:25%;width:14px;height:25%;border-radius:9px;background:var(--knobink);transform-origin:50% 100%';
+      mm.style.cssText = 'position:absolute;left:calc(50% - 5px);top:10%;width:10px;height:40%;border-radius:9px;background:var(--fill);transform-origin:50% 100%';
+      const t = s.el('b', '', { x: 50, y: 82 }); t.style.cssText += ';font:56px/1 var(--display)';
+      const l = s.el('b', '', { x: 50, y: 92, text: '분 단위까지 정확히' }); l.style.width = 'max-content';
+      const draw = () => { const k = Math.round(m) % 1440; t.textContent = `${k / 60 | 0}:${String(k % 60).padStart(2, '0')}`; mm.style.rotate = m * 6 + 'deg'; hh.style.rotate = m / 2 + 'deg'; };
+      s.spin(d, a => { const o = Math.floor(m / 5); m = (m + a / 6 + 1440) % 1440; if (Math.floor(m / 5) !== o) sfx.tick(m / 1440); draw(); }, () => { m = Math.round(m) % 1440; draw(); });
+      s.goal(() => !s.spinning && Math.round(m) % 1440 === 1439);
+      draw();
+    } },
+
+  { title: '관문', sub: '글자 문은 그 게이지가 색칠된 구간에 있어야 열립니다.',
+    hints: ['A의 문을 열려면 B를, B의 문을 열려면 C를 색칠된 구간에 세워 두세요.', 'B를 35쯤에 두고 A를 끝까지. C를 70쯤에 두고 B를 끝까지. 마지막으로 C를 끝까지 올리세요.'],
+    setup(s) {
+      // gate: [위치, 상대, 하한, 상한]
+      const D = [[[50, 1, 28, 42]], [[60, 2, 60, 80]], [[50, 0, 80, 100], [90, 1, 100, 100]]];
+      const gs = D.map((gates, i) => s.gauge({ x: 54, y: 38 + i * 22, len: .7, size: 46, label: 'ABC'[i], filter: (v, d, g) => {
+        for (const [at, o, lo, hi] of gates) if (g.v <= at && v > at && !(gs[o].v >= lo && gs[o].v <= hi)) { g.shake(); return at; }
+        return v;
+      } }));
+      D.forEach((gates, i) => {
+        const n = s.el('b', '', { x: 8, y: 38 + i * 22, text: 'ABC'[i] }); n.style.cssText += ';font:34px var(--display)';
+        gates.forEach(([at, o, lo, hi]) => {
+          const e = s.el('div', '', {}, gs[i].el); e.style.cssText = `position:absolute;left:${at}%;top:-22px;bottom:4px;width:8px;margin-left:12px;background:var(--ink);border-radius:4px;pointer-events:none;transition:opacity .15s`;
+          const c = s.el('b', '', { text: 'ABC'[o] }, gs[i].el); c.style.cssText = `position:absolute;left:${at}%;top:-46px;margin-left:8px;font:20px/1 var(--display)`;
+          const z = s.el('b', '', { text: 'ABC'[i] + (hi === 100 && lo === 100 ? '' : ` 문`) }, gs[o].el);
+          if (lo === 100) { z.remove(); } else {
+            z.style.cssText = `position:absolute;left:${lo}%;width:${hi - lo}%;top:calc(50% + 12px);border-top:7px solid var(--fill);font-size:14px;text-align:center;white-space:nowrap;line-height:1.5`;
+          }
+          s.tick(() => { e.style.opacity = gs[o].v >= lo && gs[o].v <= hi ? .15 : 1; });
+        });
+      });
+    } },
+
+  { title: '받아먹기', sub: '동그라미는 +1, 네모는 -3입니다.',
+    hints: ['아무 데나 누르고 좌우로 끌면 입이 움직입니다.', '욕심내지 말고 네모를 피하는 걸 먼저 하세요. 12점이면 끝납니다.'],
+    setup(s) {
+      const g = s.gauge({ y: 96, max: 12, readonly: true, len: .76, size: 40, ends: ['', ''] });
+      const b = s.el('div', 'at', { x: 50, y: 84, html: '<i style="position:absolute;inset:0 0 0;background:var(--fill);border-radius:12px 12px 50px 50px"></i>' }); b.style.cssText += ';width:92px;height:40px';
+      const area = s.el('div'); area.style.cssText = 'position:absolute;inset:0;cursor:ew-resize'; 
+      let x = 50, next = .3, k = 0, items = []; const r = seeded(77);
+      const mv = d => { x = clamp(x + d, 8, 92); b.style.left = x + '%'; };
+      s.drag(area, { move: (_, d) => mv(d.x / s.W * 130) });
+      s.on(window, 'keydown', e => { const d = { ArrowRight: 7, ArrowLeft: -7 }[e.key]; if (d) { e.preventDefault(); mv(d); } });
+      s.tick(dt => {
+        if ((next -= dt) <= 0) {
+          next = .62; const bad = ++k % 3 === 0, e = s.el('div', 'at', { x: 0, y: 0 });
+          e.style.cssText += `;width:32px;height:32px;pointer-events:none;border-radius:${bad ? 5 : 50}%;background:${bad ? 'var(--ink)' : 'var(--fill)'}`;
+          items.push({ e, bad, x: 10 + r() * 80, y: 20 });
+        }
+        items = items.filter(i => {
+          i.y += dt * 27; i.e.style.left = i.x + '%'; i.e.style.top = i.y + '%';
+          if (i.y > 80 && i.y < 87 && Math.abs(i.x - x) / 100 * s.W < 54) { i.e.remove(); if (i.bad) { sfx.bad(); g.shake(); g.set(g.v - 3); } else { sfx.pop(); g.set(g.v + 1); } return false; }
+          if (i.y > 92) { i.e.remove(); return false; }
+          return true;
+        });
+      });
+    } },
+
+  { title: '뱀', sub: '길이도 수치입니다. 15까지 기르세요.',
+    hints: ['화면을 밀거나 방향키, 아래 버튼으로 움직입니다. 벽은 뚫고 지나갑니다.', '자기 몸에만 부딪히지 않으면 됩니다. 크게 빙 돌아서 먹으세요.'],
+    setup(s) {
+      const N = 13, c = s.el('canvas', 'at', { x: 50, y: 49 }), x = c.getContext('2d'); c.width = c.height = N * 40;
+      c.style.cssText += ';width:min(82vw,48vh,440px);aspect-ratio:1;border-radius:14px;background:var(--track)';
+      const css = getComputedStyle(document.body), col = n => css.getPropertyValue(n).trim(), ink = col('--ink'), fill = col('--fill');
+      const g = s.gauge({ y: 95, max: 15, value: 3, min: 0, readonly: true, len: .76, size: 38, ends: ['', ''] });
+      const r = seeded(5); let body, dir, q, food, t = 0, go = false;
+      const put = () => { do food = [r() * N | 0, r() * N | 0]; while (body.some(b => b[0] === food[0] && b[1] === food[1])); };
+      const init = () => { body = [[5, 6], [4, 6], [3, 6]]; dir = [1, 0]; q = []; go = false; put(); g.set(3); };
+      const turn = (dx, dy) => { const l = q.at(-1) || dir; if ((l[0] === -dx && l[1] === -dy)) return; go = true; if (q.length < 3 && !(l[0] === dx && l[1] === dy)) q.push([dx, dy]); };
+      const K = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
+      s.on(window, 'keydown', e => { const d = K[e.key]; if (d) { e.preventDefault(); turn(...d); } });
+      let o; s.drag(s.root, { start: p => { o = p; }, move: p => { const dx = p.x - o.x, dy = p.y - o.y; if (Math.max(Math.abs(dx), Math.abs(dy)) > 24) { Math.abs(dx) > Math.abs(dy) ? turn(Math.sign(dx), 0) : turn(0, Math.sign(dy)); o = p; } } });
+      [['←', -1, 0], ['↑', 0, -1], ['↓', 0, 1], ['→', 1, 0]].forEach(([text, dx, dy], i) => { const b = s.el('button', 'pbtn', { x: 20 + i * 20, y: 85, text }); b.style.cssText += ';padding:0;width:18%;height:44px'; s.on(b, 'pointerdown', e => { e.stopPropagation(); turn(dx, dy); }); });
+      const draw = () => {
+        x.clearRect(0, 0, 999, 999); x.fillStyle = fill; x.beginPath(); x.arc(food[0] * 40 + 20, food[1] * 40 + 20, 15, 0, 7); x.fill();
+        body.forEach((b, i) => { x.fillStyle = ink; x.beginPath(); x.roundRect(b[0] * 40 + 2, b[1] * 40 + 2, 36, 36, i ? 8 : 16); x.fill(); });
+        x.fillStyle = '#fff'; x.fillRect(body[0][0] * 40 + 10, body[0][1] * 40 + 12, 7, 7); x.fillRect(body[0][0] * 40 + 24, body[0][1] * 40 + 12, 7, 7);
+      };
+      init(); draw();
+      s.tick(dt => {
+        if (!go || (t += dt) < .16) return; t = 0; dir = q.shift() || dir;
+        const h = [(body[0][0] + dir[0] + N) % N, (body[0][1] + dir[1] + N) % N], eat = h[0] === food[0] && h[1] === food[1];
+        if (!eat) body.pop();
+        if (body.some(b => b[0] === h[0] && b[1] === h[1])) { sfx.bad(); s.toast('자기를 물었습니다.'); init(); draw(); return; }
+        body.unshift(h); if (eat) { sfx.pop(); g.set(body.length); put(); }
+        draw();
+      });
+    } },
+];
