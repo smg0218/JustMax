@@ -10,7 +10,7 @@ export default [
   { title: '배경', sub: '배경은 그냥 배경입니다.',
     hints: ['화면 맨 아래에 뭔가 살짝 고여 있습니다.', '빈 배경 아무 데나 누르고 위로 끌어 올리세요.'],
     setup(s) {
-      const f = s.el('div'); f.style.cssText = 'position:absolute;left:-100vw;right:-100vw;bottom:0;background:var(--fill);height:calc(2.5% + var(--p)*97.5%);pointer-events:none';
+      const f = s.el('div'); f.style.cssText = 'position:absolute;left:-100vw;right:-100vw;bottom:0;background:var(--fill);height:calc(2.5% + var(--p)*(97.5% + var(--top)));pointer-events:none';
       const a = s.el('div'); a.style.cssText = 'position:absolute;inset:0 -100vw;background:none'; s.root.prepend(f); s.root.insertBefore(a, f.nextSibling);
       s.scrub(a, { axis: 'y', px: () => s.H * .8, label: '배경', draw: g => f.style.setProperty('--p', g.p) });
     } },

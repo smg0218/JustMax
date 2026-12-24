@@ -85,13 +85,13 @@ export default { title: '전부', sub: '마지막입니다. 끝까지 올리세�
     const last = () => {
       s.say('100번, 전부.'); talk.style.left = '32%'; talk.style.top = '56%'; talk.style.width = '56%'; talk.textContent = '...정말 끝낼 거예요?';
       const sky = css(s.el('div'), 'position:absolute;left:-100vw;right:-100vw;bottom:0;height:0;overflow:hidden;pointer-events:none'); s.root.prepend(sky);
-      const bands = css(s.el('div', '', { html: [10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map(c => `<i data-ch="${c}" style="flex:1;background:var(--bg)"></i>`).join('') }, sky), 'position:absolute;left:0;right:0;bottom:0;height:calc(var(--H)*1);display:flex;flex-direction:column');
+      const bands = css(s.el('div', '', { html: [10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map(c => `<i data-ch="${c}" style="flex:1;background:var(--bg)"></i>`).join('') }, sky), 'position:absolute;left:0;right:0;bottom:0;height:calc(var(--H) + var(--top));display:flex;flex-direction:column');
       bands.lastChild.style.flex = 1;
       css(talk, 'background:var(--ink);color:var(--bg);border-radius:18px;padding:12px 14px;box-shadow:0 0 0 5px var(--bg)');
       const SAY = [[12, '1번 기억나요? 그냥 올리면 됐잖아요.'], [28, '숨기도 하고, 도망도 다니고.'], [44, '50번에서 끝난 줄 알았죠?'], [60, '고양이는 상자에서 잘 지낸대요.'], [76, '저, 100판 동안 꽤 즐거웠어요.'], [90, '이제 진짜 조금 남았네요.']];
       let end = false, hold = 0, n = 0, want = 0; // 작별 인사를 읽을 수 있게 손잡이가 천천히 따라온다
       const g = s.gauge({ x: 80, y: 61, angle: -90, len: .56, size: 78, goal: false, label: '마지막 게이지', canGrab: () => !end, keys: () => !end, onGrab: g => { want = g.v; }, filter: (v, d, g) => { if (!g.dragging) return Math.min(v, 99); want = clamp(want + d, 0, 99); return Math.min(g.v, want); }, onChange: g => {
-        sky.style.height = g.p * (end ? 100 : 82) + '%'; if (end) return; while (n < SAY.length && g.v >= SAY[n][0]) talk.textContent = SAY[n++][1]; g.mood(g.v > 70 ? 'smile' : g.v > 25 ? 'flat' : 'sad'); if (g.v >= 99 && !hold) { hold = .01; talk.textContent = '99. 이 마지막 1은 끌어서는 안 올라가요.'; sfx.pop(); }
+        sky.style.height = end ? `calc((100% + var(--top))*${g.p})` : g.p * 82 + '%'; if (end) return; while (n < SAY.length && g.v >= SAY[n][0]) talk.textContent = SAY[n++][1]; g.mood(g.v > 70 ? 'smile' : g.v > 25 ? 'flat' : 'sad'); if (g.v >= 99 && !hold) { hold = .01; talk.textContent = '99. 이 마지막 1은 끌어서는 안 올라가요.'; sfx.pop(); }
       }, onRelease: g => {
         if (end || g.v < 99) return; end = true; g.o.readonly = true; talk.textContent = '...놓아주는 거예요?'; g.mood('open');
         s.after(1700, () => { g.mood('smile'); talk.textContent = '고마워요. 마지막은 제가 갈게요.'; s.after(1500, () => { go = true; }); });

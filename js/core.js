@@ -125,6 +125,7 @@ export class Stage {
     const css = (this.root.closest('.play') || this.root).style; // 힌트 창 안의 게이지도 같은 크기를 쓴다
     css.setProperty('--W', this.W + 'px');
     css.setProperty('--H', this.H + 'px');
+    css.setProperty('--top', this.root.offsetTop + 'px'); // 무대 위 버튼 줄의 높이
     this.resized?.();
   }
   start(onWin) {

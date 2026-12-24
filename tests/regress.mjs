@@ -141,6 +141,14 @@ const T = {
     }
     return true;
   },
+  '22번: 배경이 버튼 줄 뒤까지 화면 전체를 채운다': async () => {
+    for (const [w, h] of [[320, 568], [390, 700], [1366, 633], [2560, 1305]]) {
+      const p = await open(22, { w, h }), x = w * .7; await p.mouse.move(x, h - 20); await p.mouse.down(); await p.mouse.move(x, 1, { steps: 12 }); await sleep(60);
+      const r = await p.evaluate(() => { const b = document.querySelector('#arena > div').getBoundingClientRect(); return [b.top, b.bottom, b.left, b.right, innerHeight, innerWidth].map(Math.round); }); await p.context().close();
+      if (r[0] > 0 || r[1] < r[4] || r[2] > 0 || r[3] < r[5]) return `${w}x${h} ${r}`;
+    }
+    return true;
+  },
 };
 let bad = 0;
 const names = Object.keys(T);
