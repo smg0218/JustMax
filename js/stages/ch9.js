@@ -27,18 +27,20 @@ export default [
   { title: '강 건너기', sub: '배가 없습니다. 셋 다 강 건너편에 있게 해 주세요.', win: '건넌 것은 강이었습니다.',
     hints: ['셋은 물을 무서워해서 한 발짝도 움직이지 않습니다. 꼭 동물이 움직여야 할까요?', '강이 셋의 왼쪽에 있으면, 셋은 강 건너편에 있는 겁니다. 강을 잡고 왼쪽 끝까지 끄세요.'],
     setup(s) {
-      const N = [['늑대', 42, 41, ['수영은 못 합니다. 개헤엄도요.', '늑대는 꿈쩍도 하지 않습니다.']], ['염소', 36, 59, ['염소가 물을 보고 뒷걸음질 칩니다.', '매애. (싫다는 뜻)']], ['양배추', 42, 77, ['양배추는 애초에 걷지 못합니다.', '양배추를 굴려 봤지만 멈췄습니다.']]];
-      let x = 68; const over = i => x + 12 < N[i][1] - 8; // 강이 조금 겹쳐도 봐준다
+      const N = [['늑대', 42, 41, ['수영은 못 합니다. 개헤엄도요.', '늑대는 꿈쩍도 하지 않습니다.']], ['염소', 40, 59, ['염소가 물을 보고 뒷걸음질 칩니다.', '매애. (싫다는 뜻)']], ['양배추', 42, 77, ['양배추는 애초에 걷지 못합니다.', '양배추를 굴려 봤지만 멈췄습니다.']]];
+      let x = 64; const over = i => x + 8 < N[i][1] - 8; // 강이 조금 겹쳐도 봐준다
       N.forEach((_, i) => s.goal(() => over(i)));
-      const river = css(s.el('div', 'at', { x, y: 59, html: '<svg viewBox="0 0 100 300" preserveAspectRatio="none" width="100%" height="100%" style="display:block"><path d="M0 0h100v300H0z" fill="var(--fill)"/><path d="M14 40q18-14 36 0t36 0M14 110q18-14 36 0t36 0M14 180q18-14 36 0t36 0M14 250q18-14 36 0t36 0" stroke="var(--on)" stroke-width="5" fill="none" stroke-linecap="round" opacity=".55"/></svg>' }), 'width:24%;height:66%;border-radius:18px;overflow:hidden;cursor:grab;z-index:2');
+      const river = css(s.el('div', 'at', { x, y: 59, html: '<svg viewBox="0 0 100 300" preserveAspectRatio="none" width="100%" height="100%" style="display:block"><path d="M0 0h100v300H0z" fill="var(--fill)"/><path d="M14 40q18-14 36 0t36 0M14 110q18-14 36 0t36 0M14 180q18-14 36 0t36 0M14 250q18-14 36 0t36 0" stroke="var(--on)" stroke-width="5" fill="none" stroke-linecap="round" opacity=".55"/></svg>' }), 'width:16%;height:66%;border-radius:18px;overflow:hidden;cursor:grab;z-index:2');
       river.setAttribute('aria-label', '강'); css(s.el('b', '', { x: 50, y: 50, text: '강' }, river), 'font:30px/1 var(--display);color:var(--on);pointer-events:none');
       label(s, 90, 34, '건너편', 'font:20px/1 var(--display);white-space:nowrap');
       const cs = N.map(([t, X, y, says]) => { let n = 0; const e = css(s.el('div', 'card', { x: X, y, text: t }), 'width:24%;max-width:150px;height:12%;font-size:clamp(17px,var(--vw)*5,24px);touch-action:none;z-index:4;transition:rotate .15s'); s.drag(e, { start: () => { sfx.bad(); s.toast(says[n++ % 2]); e.style.rotate = '-4deg'; }, end: () => { e.style.rotate = ''; } }); return e; });
       const see = cs.map(() => false);
-      s.drag(river, { move: (_, d) => {
-        x = clamp(x + d.x / s.W * 100, 9, 68); river.style.left = x + '%';
+      const flow = to => {
+        x = clamp(to, 9, 64); river.style.left = x + '%';
         cs.forEach((c, i) => { const o = over(i); if (o !== see[i]) { see[i] = o; css(c, o ? 'background:var(--knob);color:var(--knobink)' : 'background:;color:'); if (o) sfx.max(); else sfx.pop(); } });
-      } });
+      };
+      // 손가락이 화면 끝에 먼저 닿아도 되게, 거의 다 밀었으면 나머지는 알아서 흘러간다
+      s.drag(river, { move: (_, d) => flow(x + d.x / s.W * 100), end: () => { if (x < 34) flow(9); } });
     } },
 
   { title: '배낭', sub: '10kg까지 담을 수 있습니다. 여섯 개를 다 챙기세요.', win: '제일 쓸모없는 것이 제일 쓸모 있었습니다.',

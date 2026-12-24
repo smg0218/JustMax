@@ -94,6 +94,10 @@ const T = {
     await t('touchStart', cat, [gx, gy, 2]); for (let i = 1; i <= 15; i++) { await t('touchMove', cat, [gx + (408 - gx) * i / 15, gy, 2]); await sleep(10); }
     const v = await p.val(0); await t('touchEnd'); return !await p.won() && v === 30 || `값 ${v}`;
   },
+  '82번: 강의 왼쪽 끝을 잡고 화면 끝에 닿기 전에 놓아도 풀린다': async () => {
+    for (const [w, h] of [[320, 568], [390, 700], [768, 954]]) { const p = await open(82, { w, h }), [x, y, W, H] = await p.at('[aria-label="강"]'); await p.mouse.move(x - W * .45, y - H * .23); await p.mouse.down(); await p.mouse.move(w * .12, y - H * .23, { steps: 10 }); await p.mouse.up(); await sleep(150); if (!await p.won()) return `${w}x${h}: ` + await p.textContent('.count b'); }
+    return true;
+  },
   '75번: 동작 줄이기에서도 컵이 움직여 보이고, 힌트를 열면 멈춘다': async () => {
     const p = await open(75); await p.emulateMedia({ reducedMotion: 'reduce' }); const pos = () => p.evaluate(() => [...document.querySelectorAll('[aria-label="컵"]')].map(c => Math.round(c.getBoundingClientRect().x)).join()), seen = new Set(); for (let i = 0; i < 60; i++) { seen.add(await pos()); await sleep(40); }
     await p.click('#hint'); await sleep(500); const a = await pos(); await sleep(1200); return seen.size > 8 && a === await pos() || `배치 ${seen.size}가지`;
