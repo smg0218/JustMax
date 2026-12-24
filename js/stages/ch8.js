@@ -3,7 +3,7 @@ import { clamp, shuffle } from '../core.js';
 import { sfx } from '../sound.js';
 import { css, label, btn, bar, pick, mover, dist } from './lib.js';
 
-const CAT = '<svg viewBox="0 0 120 84" width="100%" style="display:block"><path d="M14 80c-8-26 2-44 14-48L30 8l18 16h24L90 8l2 24c12 4 22 22 14 48z" fill="var(--ink)"/><circle cx="44" cy="44" r="6" fill="var(--bg)"/><circle cx="76" cy="44" r="6" fill="var(--bg)"/><path d="M52 58q8 8 16 0" stroke="var(--bg)" stroke-width="4" fill="none" stroke-linecap="round"/></svg>';
+export const CAT = '<svg viewBox="0 0 120 84" width="100%" style="display:block"><path d="M14 80c-8-26 2-44 14-48L30 8l18 16h24L90 8l2 24c12 4 22 22 14 48z" fill="var(--ink)"/><circle cx="44" cy="44" r="6" fill="var(--bg)"/><circle cx="76" cy="44" r="6" fill="var(--bg)"/><path d="M52 58q8 8 16 0" stroke="var(--bg)" stroke-width="4" fill="none" stroke-linecap="round"/></svg>';
 
 export default [
   { title: '무궁화 꽃이', sub: '술래가 볼 때 움직이면 처음부터입니다.', win: '술래보다 한 수 위였습니다.',

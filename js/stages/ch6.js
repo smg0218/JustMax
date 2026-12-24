@@ -3,8 +3,8 @@ import { clamp, shuffle } from '../core.js';
 import { sfx } from '../sound.js';
 import { css, label, btn, bar, pick, mover } from './lib.js';
 
-// 아래 네 가지는 100번에서도 다시 쓴다. ok는 풀렸을 때 부른다.
-export function beyond(s, y, ok) {
+// ok는 풀렸을 때 부른다.
+function beyond(s, y, ok) {
   let past = false, told = false;
   const g = s.gauge({ y, len: .8, max: 200, ends: ['0', '100'], goal: false,
     onGrab: () => { past = g.v >= 97; }, onRelease: () => { past = g.v >= 97; },
@@ -17,7 +17,7 @@ export function beyond(s, y, ok) {
   look();
   return () => g.el.remove();
 }
-export function gravity(s, y, ok) {
+function gravity(s, y, ok) {
   let a = -90, vel = 0, live = true;
   const D = 'min(var(--H)*.5,var(--W)*.74)';
   const ring = css(s.el('div', 'at', { x: 50, y }), `width:${D};aspect-ratio:1;border-radius:50%;border:12px dotted var(--track);cursor:grab`);
@@ -27,7 +27,7 @@ export function gravity(s, y, ok) {
   s.tick(dt => { if (!live || g.dragging) { vel = 0; return; } vel += Math.sin(a * Math.PI / 180) * 260 * dt; const v = g.v; g.set(v + vel * dt); if (g.v <= 0 || g.v >= 100) vel = 0; });
   return () => { live = false; ring.remove(); g.el.remove(); };
 }
-export function halves(s, y, ok) {
+function halves(s, y, ok) {
   let cap = 0, end = 100, over = false, n = 0;
   const lim = g => { cap = Math.min(g.v + (100 - g.v) / 2, 99); };
   const g = s.gauge({ y, len: .76, goal: false, format: v => (over ? 100 : Math.floor(v)), onGrab: lim, onRelease: g => { if (++n === 4) s.toast('이러다 평생 걸리겠습니다.'); lim(g); }, filter: v => Math.min(v, cap, end) });
@@ -46,7 +46,7 @@ export function halves(s, y, ok) {
   return () => { g.el.remove(); h.remove(); };
 }
 // 제목 속 0을 손잡이로 쓴다
-export function zero(s, y, ok) {
+function zero(s, y, ok) {
   const z = s.title.querySelector('i'), g = s.gauge({ y, len: .76, handle: false, goal: false, size: 60, onChange: () => { if (g.full) ok(); } });
   css(z, 'font-style:normal;display:inline-block;position:relative;z-index:9;cursor:grab;padding:4px 2px');
   let x = 0, h = 0;

@@ -64,7 +64,7 @@ const T = {
   '제목 글꼴에 게임이 쓰는 한글이 모두 들어 있어야 한다': async () => {
     const p = await open(1);
     return p.evaluate(async () => {
-      const src = (await Promise.all(['index.html', 'js/app.js', 'js/core.js', 'js/stages/lib.js', ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => `js/stages/ch${i}.js`)].map(f => fetch(f).then(r => r.text())))).join('');
+      const src = (await Promise.all(['index.html', 'js/app.js', 'js/core.js', 'js/stages/lib.js', 'js/stages/finale.js', ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => `js/stages/ch${i}.js`)].map(f => fetch(f).then(r => r.text())))).join('');
       await document.fonts.load('40px "Black Han Sans"', '가'); const c = document.createElement('canvas').getContext('2d');
       const w = (f, t) => { c.font = `40px "Black Han Sans",${f}`; return c.measureText(t).width; };
       // 글꼴에 없는 글자는 뒤에 적은 대체 글꼴에 따라 폭이 달라지거나, 빈 글자와 모양이 같다
@@ -115,6 +115,13 @@ const T = {
     return seen.size > 5 || `문제가 ${seen.size}가지뿐`;
   },
   '92번: 한 번 맞힌 것이 여러 판으로 세지지 않는다': async () => { const p = await open(92); await p.click('#hint'); await p.click('#hm'); const j = /진짜는 (.)번/.exec(await p.locator('.sheet p').last().textContent())[1] - 1; await p.click('#hx'); await p.evaluate(j => { const t = document.querySelectorAll('.g .thumb')[j]; t.focus(); const k = key => t.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); for (let i = 0; i < 55; i++) k('ArrowRight'); for (let i = 0; i < 6; i++) { k('ArrowLeft'); k('ArrowRight'); } }, j); await sleep(100); return await p.textContent('.count b') === '1/3'; },
+  '100번: 끌려가다 놓치면 그 구간부터 다시 하고, 창 크기를 바꾸거나 힌트를 열어도 이어서 할 수 있다': async () => {
+    const p = await open(100, { w: 390, h: 700 }), R = '#arena > div.dragme.at', ring = () => p.evaluate(R => { const e = document.querySelector(R); if (!e || !/당신/.test(e.textContent)) return null; const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2, +e.textContent.slice(2)]; }, R);
+    await p.pull(0); await p.waitForFunction(R => /당신/.test(document.querySelector(R)?.textContent), R); await sleep(100);
+    const ride = async to => { let q = await ring(); await p.mouse.move(q[0], q[1]); await p.mouse.down(); for (let t = 0; t < 700; t++) { q = await ring(); if (!q || q[2] >= to) break; await p.mouse.move(q[0], q[1]); await sleep(10); } };
+    await ride(20); await p.mouse.up(); await sleep(50); const a = (await ring())[2]; await ride(20); await p.evaluate(() => document.querySelector('#hint').click()); await p.mouse.up(); await p.click('#hx'); const b = (await ring())[2];
+    await p.setViewportSize({ width: 768, height: 954 }); await sleep(200); const c = await ring(); await ride(100); await p.mouse.up(); await sleep(3600); return a === 14 && b === 14 && c[0] < 768 && await p.evaluate(() => /빈 상자/.test(document.querySelector('#arena').textContent)) || [a, b, c].join(' ');
+  },
 };
 let bad = 0;
 const names = Object.keys(T);

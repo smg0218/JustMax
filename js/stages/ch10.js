@@ -3,7 +3,7 @@ import { clamp, shuffle } from '../core.js';
 import { sfx } from '../sound.js';
 import { css, label, btn, bar, pick, mover, dist, steer } from './lib.js';
 import { board } from './ch9.js';
-import { beyond, gravity, halves, zero } from './ch6.js';
+import finale from './finale.js';
 
 export default [
   { title: '비밀번호', sub: '보안 등급을 최대로 올리세요.', win: '아무도 못 뚫습니다. 본인도 못 외웁니다.',
@@ -116,12 +116,5 @@ export default [
         if (k) { css(g.num, 'display:none'); const m = css(s.el('div', '', { html: mini(k) }, g.thumb), 'width:100%;pointer-events:none'); m.style.rotate = 'calc(var(--a)*-1)'; } g.el.animate({ opacity: [0, 1], scale: [.7, 1] }, 300); }; next();
     } },
 
-  { title: '전부', sub: '여기까지 온 사람에게는 설명이 필요 없습니다.', win: '전부 최대입니다.',
-    hints: ['네 단계입니다. 51번, 59번, 52번, 60번에서 배운 것을 차례로 쓰세요.', '100을 넘겨 당기고, 100을 끌어오고, 거꾸로 돌리고, 마지막에는 제목 “100”의 끝 0을 손잡이로 쓰세요.'],
-    setup(s) {
-      const g = bar(s, { y: 95, size: 42, goal: false }), P = [[beyond, 50, '100은 너무 작습니다.'], [halves, 56, '가까이 오지 않는다면.'], [gravity, 58, '또 떨어집니다.'], [zero, 58, '마지막 손잡이는 처음부터 보였습니다.']]; let i = 0, off;
-      s.title.innerHTML = '10<i style="font-style:normal">0</i>. 전부'; s.goal(() => i === 4);
-      const run = () => { const [f, y, t] = P[i]; s.say(t); let once = false; off = f(s, y, () => { if (once) return; once = true; i++; g.set(i * 25); sfx.max(); if (i === 4) return; s.toast(`${i * 25}까지 왔습니다.`); s.after(700, () => { off(); run(); }); }); };
-      run();
-    } },
+  finale,
 ];

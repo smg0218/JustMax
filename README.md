@@ -24,6 +24,7 @@ python3 -m http.server 8000
 | --- | --- |
 | `js/core.js` | 게임 엔진 (`Stage`, `Gauge`) |
 | `js/stages/ch1.js` ~ `ch10.js` | 스테이지 10개씩, 총 100개 |
+| `js/stages/finale.js` | 100번 |
 | `js/stages/lib.js` | 51번부터 쓰는 공용 도구 |
 | `js/app.js` | 홈, 스테이지 목록, 플레이 화면 |
 | `js/version.js` | 버전 |

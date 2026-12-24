@@ -66,6 +66,14 @@ export default {
   97: async k => { let last = ''; const cmd = () => k.page.evaluate(() => document.querySelector('#arena > b.at').textContent); while (!await k.won()) { const t = await cmd(); if (t === last || !/세요/.test(t) || /준비/.test(t)) { if (!/세요/.test(t)) last = ''; await k.sleep(20); continue; } last = t; if (!t.startsWith('대장 말씀')) continue; if (/버튼/.test(t)) await tap(k, '버튼'); else await k.pull(1, /100/.test(t) ? 1.04 : -.04); } },
   98: async k => { for (let i = 0; i < 170 && !await k.won(); i++) { const p = await k.page.evaluate(() => { for (const e of document.querySelectorAll('b.scrub')) { const r = e.getBoundingClientRect(); if (e.textContent !== '100%' && r.y > innerHeight * .4 && r.bottom < innerHeight * .9) return [r.x + r.width / 2, r.y + r.height / 2]; } return null; }); if (p) await k.line(p[0], p[1] - 3, p[0] + 170 * k.U, p[1], 6); else await k.sleep(150); } },
   99: async k => { for (let i = 0; i < 5; i++) { for (let t = 0; t < 7; t++) { await k.pull(0, 1.1); if (i !== 3) break; } await k.sleep(850); } },
-  // 네 단계의 게이지는 진행 막대 다음에 만들어진다
-  100: async k => { const g = k.g; k.g = i => g(i + 1); await beyond(k); await k.sleep(900); await halves(k); await k.sleep(900); await gravity(k); await k.sleep(900); const z = await k.box('h2 i'), t = await k.g(0); await k.line(z.x, z.y, t.lo[0] + 10, t.lo[1]); await k.sleep(100); await k.pull(0); k.g = g; },
+  100: async k => {
+    await k.pull(0); const R = '#arena > div.dragme.at'; await k.page.waitForFunction(() => /당신/.test(document.querySelector('#arena > div.dragme.at')?.textContent), null, { timeout: 12000 }); await k.sleep(150);
+    let r = await k.box(R); await k.m.move(r.x, r.y); await k.m.down(); const end = Date.now() + 25000;
+    while (Date.now() < end) { const q = await k.page.evaluate(s => { const e = document.querySelector(s); if (!e || !/당신/.test(e.textContent)) return null; const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, R); if (!q) break; await k.m.move(...q); await k.sleep(12); } await k.m.up();
+    await k.page.waitForFunction(() => [...document.querySelectorAll('#arena .pbtn')].some(b => b.textContent === '빈 상자')); await tap(k, '빈 상자'); await k.sleep(100);
+    const b = await k.box(R), c = b.w / 10, at = n => [b.l + c * ((n - 1) % 10 + .5), b.t + c * ((n - 1) / 10 | 0) + c * .5], one = async n => { await k.m.move(...at(n)); await k.m.down(); await k.m.up(); await k.sleep(10); };
+    await one(45); for (let i = 0; i < 5; i++) await one(62);
+    for (let y = 9; y >= 0; y--) { await k.m.move(...at(y * 10 + 1)); await k.m.down(); await k.m.move(...at(y * 10 + 10), { steps: 10 }); await k.m.up(); }
+    await k.sleep(80); await one(100); const t0 = Date.now(); await k.page.waitForFunction(() => document.querySelector('#arena .g .thumb'), null, { timeout: 6000 }); if (process.env.V) console.log('4막까지', Date.now() - t0, 'ms'); await k.sleep(350); const g = await k.g(0); await k.m.move(g.x, g.y); await k.m.down(); await k.m.move(g.hi[0], g.hi[1] - 12, { steps: 10 }); await until(k, async () => (await k.g(0)).v >= 99); await k.m.up(); await k.sleep(5200);
+  },
 };
