@@ -50,6 +50,18 @@ const T = {
   '28번: Esc로 힌트를 닫아도 처음부터가 되지 않아야 한다': async () => { const p = await open(28); await sleep(2500); await p.click('#hint'); await sleep(350); await p.click('.sheet p'); const a = await p.val(0); await p.keyboard.press('Escape'); await sleep(100); return a > 5 && await p.val(0) >= a; },
   '33번: 한계를 넘겨 기울였다 돌아오면 수평이어야 한다': async () => { const p = await open(33); await p.mouse.move(900, 460); await p.mouse.down(); await p.mouse.move(900, 760, { steps: 5 }); await p.mouse.move(900, 460, { steps: 5 }); await sleep(60); const r = await p.evaluate(() => document.querySelector('#arena > .at').style.rotate); await p.mouse.up(); return Math.abs(parseFloat(r)) < .5 || r; },
   '50번: 버전 숫자를 잡아도 크게 튀지 않아야 한다': async () => { const p = await open(50, { w: 390, h: 700 }); const [x, y] = await p.at('b.scrub'); await p.mouse.move(x, y); await p.mouse.down(); let m = 0; for (let i = 0; i < 12; i++) { m = Math.max(m, Math.abs((await p.at('b.scrub'))[0] - x)); await sleep(12); } return m < 8 || m; },
+  '제목 글꼴에 게임이 쓰는 한글이 모두 들어 있어야 한다': async () => {
+    const p = await open(1);
+    return p.evaluate(async () => {
+      const src = (await Promise.all(['index.html', 'js/app.js', 'js/core.js', ...[1, 2, 3, 4, 5].map(i => `js/stages/ch${i}.js`)].map(f => fetch(f).then(r => r.text())))).join('');
+      await document.fonts.load('40px "Black Han Sans"', '가'); const c = document.createElement('canvas').getContext('2d');
+      const w = (f, t) => { c.font = `40px "Black Han Sans",${f}`; return c.measureText(t).width; };
+      // 글꼴에 없는 글자는 뒤에 적은 대체 글꼴에 따라 폭이 달라지거나, 빈 글자와 모양이 같다
+      const draw = (f, t) => { c.canvas.width = c.canvas.height = 60; c.font = `40px ${f}`; c.fillText(t, 5, 45); return c.canvas.toDataURL(); };
+      const miss = [...new Set(src.match(/[가-힣]/g))].filter(t => w('serif', t) !== w('monospace', t) || draw('"Black Han Sans",sans-serif', t) === draw('sans-serif', t));
+      return !miss.length || '없는 글자: ' + miss.join('');
+    });
+  },
   '키보드로 힌트를 닫으면 힌트 버튼으로 돌아와야 한다': async () => { const p = await open(1); await p.locator('#hint').focus(); await p.keyboard.press('Enter'); await p.keyboard.press('Escape'); return p.evaluate(() => document.activeElement.id === 'hint'); },
 };
 let bad = 0;

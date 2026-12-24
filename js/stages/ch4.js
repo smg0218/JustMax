@@ -43,7 +43,7 @@ export default [
       const flip = i => { for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i % 3 + dx, y = (i / 3 | 0) + dy; if (x >= 0 && x < 3 && y >= 0 && y < 3) on[y * 3 + x] = !on[y * 3 + x]; } };
       [0, 4, 5, 7].forEach(flip);
       const box = s.el('div', 'at', { x: 50, y: 60 });
-      box.style.cssText += ';width:min(86%,60vh,440px);aspect-ratio:1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px';
+      box.style.cssText += ';width:min(86%,var(--vh)*60,440px);aspect-ratio:1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px';
       const cs = on.map((_, i) => { const b = s.el('button', 'cell', {}, box); b.style.cssText = 'position:static;font-size:44px'; s.goal(() => on[i]); s.on(b, 'click', () => { flip(i); sfx.pop(); draw(); }); return b; });
       const draw = () => cs.forEach((b, i) => { b.textContent = +on[i]; b.classList.toggle('on', on[i]); });
       draw();
@@ -137,7 +137,7 @@ export default [
     setup(s) {
       let m = 20 * 60 + 40;
       const d = s.el('div', 'at', { x: 50, y: 49, html: `${[...Array(12)].map((_, i) => `<i style="position:absolute;inset:0;rotate:${i * 30}deg"><u style="position:absolute;left:calc(50% - 3px);top:4%;width:6px;height:${i % 3 ? 5 : 10}%;background:var(--knobink)"></u></i>`).join('')}<i class="hh"></i><i class="mm"></i>` });
-      d.style.cssText += ';width:min(76vw,44vh,340px);aspect-ratio:1;border-radius:50%;background:var(--knob);cursor:grab';
+      d.style.cssText += ';width:min(var(--vw)*76,var(--vh)*44,340px);aspect-ratio:1;border-radius:50%;background:var(--knob);cursor:grab';
       const [hh, mm] = [d.querySelector('.hh'), d.querySelector('.mm')];
       hh.style.cssText = 'position:absolute;left:calc(50% - 7px);top:25%;width:14px;height:25%;border-radius:9px;background:var(--knobink);transform-origin:50% 100%';
       mm.style.cssText = 'position:absolute;left:calc(50% - 5px);top:10%;width:10px;height:40%;border-radius:9px;background:var(--fill);transform-origin:50% 100%';
@@ -159,7 +159,7 @@ export default [
         return v;
       } }));
       D.forEach((gates, i) => {
-        const n = s.el('b', '', { x: 8, y: 38 + i * 22, text: 'ABC'[i] }); n.style.cssText += ';font:34px var(--display)';
+        const n = s.el('b', '', { x: 6, y: 38 + i * 22, text: 'ABC'[i] }); n.style.cssText += ';font:34px var(--display)';
         gates.forEach(([at, o, lo, hi]) => {
           const e = s.el('div', '', {}, gs[i].el); e.style.cssText = `position:absolute;left:${at}%;top:-22px;bottom:4px;width:8px;margin-left:12px;background:var(--ink);border-radius:4px;pointer-events:none;transition:opacity .15s`;
           const c = s.el('b', '', { text: 'ABC'[o] }, gs[i].el); c.style.cssText = `position:absolute;left:${at}%;top:-46px;margin-left:8px;font:20px/1 var(--display)`;
@@ -202,20 +202,20 @@ export default [
     hints: ['화면을 밀거나 방향키, 아래 버튼으로 움직입니다. 벽은 뚫고 지나갑니다.', '자기 몸에만 부딪히지 않으면 됩니다. 크게 빙 돌아서 먹으세요.'],
     setup(s) {
       const N = 13, c = s.el('canvas', 'at', { x: 50, y: 49 }), x = c.getContext('2d'); c.width = c.height = N * 40;
-      c.style.cssText += ';width:min(82vw,48vh,440px);aspect-ratio:1;border-radius:14px;background:var(--track)';
-      const css = getComputedStyle(document.body), col = n => css.getPropertyValue(n).trim(), ink = col('--ink'), fill = col('--fill');
+      c.style.cssText += ';width:min(var(--vw)*82,var(--vh)*48,440px);aspect-ratio:1;border-radius:14px;background:var(--track)';
+      const css = getComputedStyle(document.body), col = n => css.getPropertyValue(n).trim();
       const g = s.gauge({ y: 95, max: 15, value: 3, min: 0, readonly: true, len: .76, size: 38, ends: ['', ''] });
       const r = Math.random; let body, dir, q, food, t = 0, go = false;
       const put = () => { do food = [r() * N | 0, r() * N | 0]; while (body.some(b => b[0] === food[0] && b[1] === food[1])); };
       const init = () => { body = [[5, 6], [4, 6], [3, 6]]; dir = [1, 0]; q = []; go = false; put(); g.set(3); };
-      const turn = (dx, dy) => { const l = q.at(-1) || dir; if ((l[0] === -dx && l[1] === -dy)) return; go = true; if (q.length < 3 && !(l[0] === dx && l[1] === dy)) q.push([dx, dy]); };
+      const turn = (dx, dy) => { const l = q[q.length - 1] || dir; if ((l[0] === -dx && l[1] === -dy)) return; go = true; if (q.length < 3 && !(l[0] === dx && l[1] === dy)) q.push([dx, dy]); };
       const K = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
       s.on(window, 'keydown', e => { const d = K[e.key]; if (d) { e.preventDefault(); turn(...d); } });
       let o; s.drag(s.root, { start: p => { o = p; }, move: p => { const dx = p.x - o.x, dy = p.y - o.y; if (Math.max(Math.abs(dx), Math.abs(dy)) > 24) { Math.abs(dx) > Math.abs(dy) ? turn(Math.sign(dx), 0) : turn(0, Math.sign(dy)); o = p; } } });
       [['←', -1, 0], ['↑', 0, -1], ['↓', 0, 1], ['→', 1, 0]].forEach(([text, dx, dy], i) => { const b = s.el('button', 'pbtn', { x: 20 + i * 20, y: 85, text }); b.style.cssText += ';padding:0;width:18%;height:44px'; s.on(b, 'pointerdown', e => { e.stopPropagation(); turn(dx, dy); }); });
       const draw = () => {
-        x.clearRect(0, 0, 999, 999); x.fillStyle = fill; x.beginPath(); x.arc(food[0] * 40 + 20, food[1] * 40 + 20, 15, 0, 7); x.fill();
-        body.forEach((b, i) => { x.fillStyle = ink; x.beginPath(); x.roundRect(b[0] * 40 + 2, b[1] * 40 + 2, 36, 36, i ? 8 : 16); x.fill(); });
+        const ink = col('--ink') || '#2a1600'; x.clearRect(0, 0, 999, 999); x.fillStyle = col('--fill') || '#e0186c'; x.beginPath(); x.arc(food[0] * 40 + 20, food[1] * 40 + 20, 15, 0, 7); x.fill();
+        body.forEach((b, i) => { x.fillStyle = ink; x.beginPath(); if (x.roundRect) x.roundRect(b[0] * 40 + 2, b[1] * 40 + 2, 36, 36, i ? 8 : 16); else x.rect(b[0] * 40 + 2, b[1] * 40 + 2, 36, 36); x.fill(); });
         x.fillStyle = '#fff'; x.fillRect(body[0][0] * 40 + 10, body[0][1] * 40 + 12, 7, 7); x.fillRect(body[0][0] * 40 + 24, body[0][1] * 40 + 12, 7, 7);
       };
       init(); draw();

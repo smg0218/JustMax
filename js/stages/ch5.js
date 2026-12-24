@@ -27,11 +27,11 @@ export default [
     hints: ['누른 채 문지르면 여러 칸을 한 번에 채웁니다.', '잘못 비운 칸은 한 번씩 톡 누르면 됩니다.'],
     setup(s) {
       const N = 8, on = Array(64).fill(false); [9, 14, 18, 21, 27, 28, 35, 36, 42, 45, 49, 54].forEach(i => { on[i] = true; });
-      const box = s.el('div', 'at', { x: 50, y: 59 }); box.style.cssText += `;width:min(92%,62vh,480px);aspect-ratio:1;display:grid;grid-template-columns:repeat(${N},1fr);gap:4px;cursor:crosshair`;
+      const box = s.el('div', 'at', { x: 50, y: 59 }); box.style.cssText += `;width:min(92%,var(--vh)*62,480px);aspect-ratio:1;display:grid;grid-template-columns:repeat(${N},1fr);gap:4px;cursor:crosshair`;
       const cs = on.map((_, i) => { const e = s.el('div', 'cell', {}, box); e.style.cssText = 'position:static;border-radius:6px;pointer-events:none'; s.goal(() => on[i]); return e; });
       const draw = i => cs[i].classList.toggle('on', on[i]); on.forEach((_, i) => draw(i));
       let last = -1, prev;
-      const at = p => { const r = box.getBoundingClientRect(), o = s.root.getBoundingClientRect(), x = Math.floor((p.x + o.left - r.left) / r.width * N), y = Math.floor((p.y + o.top - r.top) / r.height * N); const i = x < 0 || y < 0 || x >= N || y >= N ? -1 : y * N + x; if (i !== last && i >= 0) { on[i] = !on[i]; draw(i); sfx.tick(on[i] ? 1 : 0); } last = i; };
+      const at = p => { const r = box.getBoundingClientRect(), o = s.root.getBoundingClientRect(), x = Math.floor((p.x * s.u + o.left - r.left) / r.width * N), y = Math.floor((p.y * s.u + o.top - r.top) / r.height * N); const i = x < 0 || y < 0 || x >= N || y >= N ? -1 : y * N + x; if (i !== last && i >= 0) { on[i] = !on[i]; draw(i); sfx.tick(on[i] ? 1 : 0); } last = i; };
       s.drag(box, { start: p => { last = -1; prev = p; at(p); }, move: p => { const n = Math.ceil(Math.hypot(p.x - prev.x, p.y - prev.y) / 8); for (let i = 1; i <= n; i++) at({ x: prev.x + (p.x - prev.x) * i / n, y: prev.y + (p.y - prev.y) * i / n }); prev = p; } });
     } },
 
@@ -86,15 +86,15 @@ export default [
       if (Math.random() < .5) P = P.map(([r, c]) => [5 - c, 5 - r]);
       if (Math.random() < .5) P = P.map(([r, c]) => [5 - r, 5 - c]).reverse();
       const path = P.map(([r, c]) => r * N + c), run = [];
-      path.slice(1).forEach((i, j) => { const d = { 1: '오른쪽', [-1]: '왼쪽', [N]: '아래', [-N]: '위' }[i - path[j]]; if (run.at(-1)?.[0] === d) run.at(-1)[1]++; else run.push([d, 1]); });
+      path.slice(1).forEach((i, j) => { const d = { 1: '오른쪽', [-1]: '왼쪽', [N]: '아래', [-N]: '위' }[i - path[j]]; if (run[run.length - 1]?.[0] === d) run[run.length - 1][1]++; else run.push([d, 1]); });
       s.hints = ['틀리면 길을 다시 보여 줍니다. 두세 칸씩 끊어서 외우세요.', `0에서 출발해 ${run.map(r => r.join(' ')).join(', ')}칸입니다.`];
       let k = 1, show = SHOW;
-      const box = s.el('div', 'at', { x: 50, y: 59 }); box.style.cssText += `;width:min(92%,62vh,480px);aspect-ratio:1;display:grid;grid-template:repeat(${N},1fr)/repeat(${N},1fr);gap:6px`;
+      const box = s.el('div', 'at', { x: 50, y: 59 }); box.style.cssText += `;width:min(92%,var(--vh)*62,480px);aspect-ratio:1;display:grid;grid-template:repeat(${N},1fr)/repeat(${N},1fr);gap:6px`;
       const cs = [...Array(36)].map((_, i) => { const e = s.el('div', 'cell', {}, box); e.style.cssText = 'position:static;display:grid;place-items:center;pointer-events:none'; e.dataset.i = i; return e; });
       const draw = () => cs.forEach((e, i) => { const j = path.indexOf(i); e.classList.toggle('on', show > 0 ? j >= 0 && j < (SHOW - show) / .1 + 1 : j >= 0 && j < k); e.textContent = i === 30 ? '0' : i === 5 ? '100' : ''; });
       s.tick(dt => { if (show > 0) { show -= dt; draw(); } });
       const at = p => {
-        const r = box.getBoundingClientRect(), o = s.root.getBoundingClientRect(), x = Math.floor((p.x + o.left - r.left) / r.width * N), y = Math.floor((p.y + o.top - r.top) / r.height * N);
+        const r = box.getBoundingClientRect(), o = s.root.getBoundingClientRect(), x = Math.floor((p.x * s.u + o.left - r.left) / r.width * N), y = Math.floor((p.y * s.u + o.top - r.top) / r.height * N);
         if (x < 0 || y < 0 || x >= N || y >= N || show > 0) return;
         const i = y * N + x; if (path.indexOf(i) >= 0 && path.indexOf(i) < k) return;
         if (i === path[k]) { k++; sfx.tick(k / path.length); draw(); return; }
@@ -153,7 +153,7 @@ export default [
     hints: ['게이지는 99에서 멈춥니다. 화면의 다른 것들도 게이지일지 모릅니다.', '글자 J·U·S·T·M·A·X를 하나씩 위로 끌어 채우고, 구석의 버전 숫자를 오른쪽으로 끌어 1.0.0으로 만든 다음 게이지를 끝까지 올리세요.'],
     setup(s) {
       const parts = [], word = s.el('div', 'at', { x: 50, y: 43 });
-      word.style.cssText += ';width:96%;display:flex;justify-content:center;gap:.03em;font:min(20.5vw,22vh,200px)/.95 var(--display)';
+      word.style.cssText += ';width:96%;display:flex;justify-content:center;gap:.03em;font:min(var(--vw)*19,var(--vh)*22,200px)/.95 var(--display)';
       [...'JustMax'].forEach((c, i) => {
         const e = s.el('span', '', { text: c }, word);
         e.style.cssText = `flex:none;color:transparent;background:linear-gradient(0deg,var(--fill) calc(var(--p)*100%),var(--ink) 0);-webkit-background-clip:text;background-clip:text;${i === 4 ? 'margin-left:.12em' : ''}`;

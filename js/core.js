@@ -11,6 +11,8 @@ export class Gauge {
     this.o = o = { x: 50, y: 55, len: .7, angle: 0, min: 0, max: 100, value: o.min ?? 0, size: 54, goal: true, label: '게이지', ...o };
     this.min = o.min; this.max = o.max; this.v = o.value; this.angle = o.angle; this.scale = 1;
     this.dragging = false;
+    // 좁은 화면에서 손잡이가 화면 밖으로 나가지 않게 한다
+    if (o.x === 50 && Math.abs(Math.cos(o.angle * RAD)) > .7) o.size = Math.min(o.size, stage.W * (1 - o.len) * .94);
     const vertical = Math.abs(Math.sin(o.angle * RAD)) > .7;
     this.el = stage.el('div', 'g ' + (o.cls || ''), { x: o.x, y: o.y }, o.parent);
     this.el.style.setProperty('--len', `calc(var(--${vertical ? 'H' : 'W'}) * ${o.len})`);
@@ -62,7 +64,7 @@ export class Gauge {
       const a = this.angle * RAD;
       const px = (ev.clientX - last.x) * Math.cos(a) + (ev.clientY - last.y) * Math.sin(a);
       last = { x: ev.clientX, y: ev.clientY };
-      this.nudge(px / (this.track.offsetWidth * this.scale) * (this.max - this.min));
+      this.nudge(px / (this.track.offsetWidth * this.scale * this.stage.u) * (this.max - this.min));
     }, opt);
     window.addEventListener('pointerup', ev => { if (ev.pointerId === id) this.drop(); }, opt);
     window.addEventListener('pointercancel', ev => { if (ev.pointerId === id) this.drop(); }, opt);
@@ -118,6 +120,7 @@ export class Stage {
     this.ro = new ResizeObserver(() => this.measure()); this.ro.observe(root);
   }
   measure() {
+    this.u = this.root.getBoundingClientRect().width / this.root.offsetWidth || 1; // 큰 화면에서 확대된 배율
     this.W = this.root.clientWidth; this.H = this.root.clientHeight;
     const css = (this.root.closest('.play') || this.root).style; // 힌트 창 안의 게이지도 같은 크기를 쓴다
     css.setProperty('--W', this.W + 'px');
@@ -188,7 +191,7 @@ export class Stage {
     e.setAttribute('role', 'status');
     this.after(1800, () => e.remove());
   }
-  pos(e) { const r = this.root.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  pos(e) { const r = this.root.getBoundingClientRect(); return { x: (e.clientX - r.left) / this.u, y: (e.clientY - r.top) / this.u }; }
   // 요소 드래그. start가 false를 돌려주면 무시한다. 위치는 무대 기준 px.
   drag(el, { start, move, end }) {
     el.classList.add('dragme');
@@ -252,7 +255,7 @@ export class Stage {
   // 요소 중심을 기준으로 돌린 각도(도)를 넘겨준다.
   spin(el, cb, end) {
     let a;
-    const ang = p => { const r = el.getBoundingClientRect(), o = this.root.getBoundingClientRect(); return Math.atan2(p.y - (r.top - o.top + r.height / 2), p.x - (r.left - o.left + r.width / 2)) / RAD; };
+    const ang = p => { const r = el.getBoundingClientRect(), o = this.root.getBoundingClientRect(); return Math.atan2(p.y - (r.top - o.top + r.height / 2) / this.u, p.x - (r.left - o.left + r.width / 2) / this.u) / RAD; };
     this.drag(el, {
       start: p => { a = ang(p); this.spinning = true; },
       move: p => { const b = ang(p); let d = b - a; if (d > 180) d -= 360; if (d < -180) d += 360; a = b; cb(d); },

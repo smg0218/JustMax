@@ -17,13 +17,17 @@ const app = document.getElementById('app');
 let stage;
 setMuted(store.muted);
 
+// 큰 모니터(QHD, UHD 등)에서는 화면 전체를 비례해서 키운다
+const fit = () => document.documentElement.style.setProperty('--u', Math.max(1, Math.min(innerWidth / 1280, innerHeight / 860)).toFixed(3));
+fit(); addEventListener('resize', fit);
+
 const go = h => { if (location.hash === h) route(); else location.hash = h; };
 function show(name, ch, html) {
   stage?.destroy(); stage = null;
   document.body.dataset.screen = name; document.body.dataset.ch = ch;
   delete document.body.dataset.state;
   app.innerHTML = html;
-  document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim();
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue(name === 'list' ? '--list' : '--bg').trim() || '#fff';
   window.scrollTo(0, 0);
 }
 
@@ -124,5 +128,11 @@ function route() {
   else if (m || location.hash === '#stages') list();
   else home();
 }
-addEventListener('hashchange', route);
-route();
+// 사파리는 스타일시트가 오기 전에 모듈을 실행할 수 있다. 크기와 색을 읽어야 하니 기다렸다가 시작한다.
+const css = document.querySelector('link[href="style.css"]');
+let on = false;
+const start = () => { if (on) return; on = true; fit(); addEventListener('hashchange', route); route(); };
+if (!css || css.sheet) start();
+else { css.addEventListener('load', start); css.addEventListener('error', start); setTimeout(start, 4000); }
+// 아이폰: 화면 왼쪽 끝에 있는 손잡이를 끌 때 '뒤로 가기' 제스처가 먼저 잡지 않게 한다
+document.addEventListener('touchstart', e => { if (e.cancelable && e.target.closest?.('.thumb')) e.preventDefault(); }, { passive: false });

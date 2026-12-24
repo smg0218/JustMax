@@ -23,7 +23,7 @@ export default [
       const run = e => {
         if (n >= spots.length || wait > 0) return n < spots.length;
         const r = g.thumb.getBoundingClientRect();
-        if (Math.hypot(e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2) > 75) return false;
+        if (Math.hypot(e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2) > 75 * s.u) return false;
         flee();
         return true;
       };
@@ -41,7 +41,7 @@ export default [
     setup(s) {
       const g = s.gauge({ y: 90, max: 500, readonly: true });
       const d = s.el('div', 'at', { x: 50, y: 53, html: '<i style="position:absolute;left:50%;top:8%;width:34px;height:34px;margin-left:-17px;border-radius:50%;background:var(--fill)"></i>' });
-      d.style.cssText += ';width:min(62vw,40vh,300px);aspect-ratio:1;border-radius:50%;background:var(--knob);cursor:grab';
+      d.style.cssText += ';width:min(var(--vw)*62,var(--vh)*40,300px);aspect-ratio:1;border-radius:50%;background:var(--knob);cursor:grab';
       d.setAttribute('aria-label', '다이얼');
       let turn = 0;
       // 100마다 도는 방향이 뒤집힌다. 한 번 넘은 100 아래로는 내려가지 않는다.
@@ -137,7 +137,7 @@ export default [
     hints: ['버튼 하나가 숫자 두 개를 돌리기도 합니다. 9 다음은 0입니다.', '왼쪽 버튼부터 차례로 9를 맞추세요. 왼쪽 5번, 가운데 7번이면 됩니다.'],
     setup(s) {
       const w = [4, 7, 2];
-      const cells = w.map((_, i) => { const e = s.el('div', 'at', { x: 25 + i * 25, y: 45 }); e.style.cssText += ';width:22%;aspect-ratio:3/4;max-height:34%;border-radius:18px;display:grid;place-items:center;font:min(20vw,110px)/1 var(--display)'; s.goal(() => w[i] === 9); return e; });
+      const cells = w.map((_, i) => { const e = s.el('div', 'at', { x: 25 + i * 25, y: 45 }); e.style.cssText += ';width:22%;aspect-ratio:3/4;max-height:34%;border-radius:18px;display:grid;place-items:center;font:min(var(--vw)*20,110px)/1 var(--display)'; s.goal(() => w[i] === 9); return e; });
       const draw = () => cells.forEach((e, i) => { e.textContent = w[i]; e.style.background = w[i] === 9 ? 'var(--fill)' : 'var(--track)'; e.style.color = w[i] === 9 ? 'var(--on)' : '#fff'; });
       [[0, 1], [1, 2], [2]].forEach((t, i) => {
         const b = s.el('button', 'pbtn', { x: 25 + i * 25, y: 74, text: '+1' }); b.style.width = '22%'; b.setAttribute('aria-label', `${i + 1}번째 버튼`);

@@ -26,6 +26,9 @@ python3 -m http.server 8000
 | `js/app.js` | 홈, 스테이지 목록, 플레이 화면 |
 | `js/version.js` | 버전 |
 | `tests/solve.mjs` | 50개 스테이지를 실제 마우스 입력으로 푸는 자동 테스트 (**스포일러**) |
+| `tests/layout.mjs` | 화면 크기 20종에서 잘림·겹침 검사 |
+| `tests/webdriver.mjs` | 같은 풀이 테스트를 Firefox와 WebKitGTK에서 돌리는 어댑터 (`ENGINE=firefox` 또는 `webkit`) |
+| `fonts/` | 게임에 쓰는 글자만 담은 제목 글꼴 (`tests/font.sh`로 생성) |
 | `reports/` | 클리어 테스트 보고서와 버그 보고서 (**스포일러**) |
 
 스테이지는 이렇게 추가합니다.
@@ -47,4 +50,4 @@ python3 -m http.server 8000
 
 ## 라이선스
 
-[MIT](LICENSE)
+[MIT](LICENSE). 제목 글꼴 Black Han Sans는 [SIL OFL 1.1](fonts/OFL.txt)을 따릅니다.

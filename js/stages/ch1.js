@@ -10,7 +10,7 @@ export default [
 
   { title: '이퀄라이저', sub: '위로도 갑니다.',
     hints: ['세로 게이지는 위가 최대입니다.', '다섯 개를 모두 위로 끝까지 올리세요.'],
-    setup(s) { [20, 55, 35, 70, 10].forEach((value, i) => s.gauge({ x: 14 + i * 18, y: 58, len: .52, angle: -90, value, size: 50 })); } },
+    setup(s) { [20, 55, 35, 70, 10].forEach((value, i) => s.gauge({ x: 10 + i * 18.5, y: 58, len: .52, angle: -90, value, size: 50 })); } },
 
   { title: '제각각', sub: '최댓값이 다 100은 아닙니다.',
     hints: ['막대 끝에 적힌 숫자가 각자의 최댓값입니다.', '길이도 방향도 다릅니다. 큰 숫자가 적힌 끝으로 당기세요.'],
@@ -76,10 +76,10 @@ export default [
   { title: '정전', sub: '손전등은 드렸습니다.',
     hints: ['화면을 문질러 게이지를 찾으세요. 모두 네 개입니다.', '왼쪽 위, 오른쪽 가운데, 왼쪽 아래, 맨 아래에 하나씩 있습니다. 방향은 제각각입니다.'],
     setup(s) {
-      s.gauge({ x: 30, y: 34, len: .36, angle: 20 });
+      s.gauge({ x: 30, y: 38, len: .36, angle: 20 });
       s.gauge({ x: 82, y: 52, len: .3, angle: 90 });
       s.gauge({ x: 36, y: 62, len: .46, angle: 180 });
-      s.gauge({ x: 44, y: 88, len: .5, angle: -8 });
+      s.gauge({ x: 44, y: 85, len: .5, angle: -8 });
       const d = s.el('div', 'dark'), at = (x, y) => { d.style.setProperty('--x', `calc(100vw + ${x}px)`); d.style.setProperty('--y', 80 + y + 'px'); };
       at(s.W / 2, s.H * .3);
       const f = e => { const p = s.pos(e); at(p.x, p.y); };

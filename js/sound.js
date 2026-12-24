@@ -1,11 +1,17 @@
 let ctx, muted = false;
 export const isMuted = () => muted;
 export const setMuted = m => { muted = m; };
+function open() {
+  ctx ??= new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state !== 'running') ctx.resume()?.catch?.(() => {});
+  return ctx.state === 'running';
+}
+// iOS는 끄는 도중이 아니라 손을 뗄 때만 소리를 켤 수 있다. 백그라운드에 다녀온 뒤에도 다시 켠다.
+for (const t of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(t, () => { if (!muted) try { open(); } catch { /* 무시 */ } }, { capture: true, passive: true });
 export function beep(freq = 440, dur = .06, type = 'square', vol = .04, delay = 0) {
   if (muted) return;
   try {
-    ctx ??= new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state === 'suspended') ctx.resume();
+    if (!open()) return;
     const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type; o.frequency.value = freq;
     g.gain.setValueAtTime(vol, t);

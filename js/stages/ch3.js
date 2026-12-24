@@ -35,10 +35,10 @@ export default [
       const T = shuffle(['1OO', 'I00', '10O', '100', 'l00', '1O0']);
       s.hints = ['끝에 적힌 100을 자세히 보세요. 글자가 섞여 있습니다.', `숫자 1과 숫자 0 두 개로 된 것은 위에서 ${['첫', '두', '세', '네', '다섯', '여섯'][T.indexOf('100')]} 번째입니다.`];
       const gs = T.map((t, i) => s.gauge({
-        y: 30 + i * 12.5, len: .66, x: 44, size: 46, goal: t === '100', ends: ['0', ''],
+        y: 29 + i * 12, len: .66, x: 44, size: 46, goal: t === '100', ends: ['0', ''],
         onChange(g) { if (g.full && t !== '100') { g.drop(); sfx.bad(); s.toast('짝퉁입니다. 전부 압수.'); gs.forEach(x => { x.drop(); x.set(0); }); } },
       }));
-      T.forEach((t, i) => { const e = s.el('b', '', { x: 91, y: 30 + i * 12.5, text: t }); e.style.cssText += ';font:700 28px/1 var(--text);pointer-events:none'; });
+      T.forEach((t, i) => { const e = s.el('b', '', { x: 91, y: 29 + i * 12, text: t }); e.style.cssText += ';font:700 28px/1 var(--text);pointer-events:none'; });
     } },
 
   { title: '일기', sub: '최고의 하루로 고쳐 주세요.',
@@ -61,7 +61,7 @@ export default [
     hints: ['은박을 문지르면 벗겨집니다.', '긁어낸 자리에 게이지 세 개가 있습니다. 손잡이가 보이면 잡아서 당기세요.'],
     setup(s) {
       // 손잡이 자리를 긁어야 키보드로도 움직인다
-      const seen = g => { const r = g.thumb.getBoundingClientRect(), q = c.getBoundingClientRect(); return x.getImageData(r.x + r.width / 2 - q.x, r.y + r.height / 2 - q.y, 1, 1).data[3] < 40; };
+      const seen = g => { const r = g.thumb.getBoundingClientRect(), q = c.getBoundingClientRect(); return x.getImageData((r.x + r.width / 2 - q.x) / s.u, (r.y + r.height / 2 - q.y) / s.u, 1, 1).data[3] < 40; };
       const gs = [{ x: 40, y: 40, len: .5 }, { x: 60, y: 62, len: .5, angle: 180 }, { x: 45, y: 84, len: .6 }].map(o => s.gauge({ ...o, keys: seen }));
       const c = s.el('canvas'); c.style.cssText = 'position:absolute;left:3%;top:25%;width:94%;height:73%;border-radius:20px;z-index:6;cursor:crosshair';
       const x = c.getContext('2d', { willReadFrequently: true });
@@ -80,16 +80,18 @@ export default [
         x.globalCompositeOperation = 'destination-out'; x.lineWidth = 58; x.lineCap = 'round';
       };
       s.resized();
-      let last = null;
-      const at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+      let last = null, touched = false;
+      // 무늬 글꼴이 늦게 도착하면, 아직 긁기 전일 때만 다시 그린다
+      document.fonts?.load('30px "Black Han Sans"', '긁어요').then(f => { if (f.length && !touched && !s.signal.aborted) { w = 0; s.resized(); } }).catch(() => {});
+      const at = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) / s.u, (e.clientY - r.top) / s.u]; };
       const scratch = (a, b) => { x.beginPath(); x.moveTo(...a); x.lineTo(b[0] + .1, b[1]); x.stroke(); };
       s.on(c, 'pointerdown', e => {
         const p = at(e);
         if (x.getImageData(p[0], p[1], 1, 1).data[3] < 40) for (const g of gs) {
           const r = g.thumb.getBoundingClientRect();
-          if (Math.hypot(e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2) < 36) return g.grab(e);
+          if (Math.hypot(e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2) < 36 * s.u) return g.grab(e);
         }
-        last = p; scratch(p, p);
+        touched = true; last = p; scratch(p, p);
       });
       s.on(window, 'pointermove', e => { if (last) { const p = at(e); scratch(last, p); last = p; } });
       for (const t of ['pointerup', 'pointercancel', 'blur']) s.on(window, t, () => { last = null; });
