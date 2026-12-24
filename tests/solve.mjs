@@ -122,7 +122,7 @@ const fails = [];
 async function run({ w, h, n }, retry = false) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, ...(process.env.TOUCH && !process.env.ENGINE && { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }) });
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
-  await ctx.addInitScript(() => { if (!localStorage['justmax.v1']) localStorage['justmax.v1'] = JSON.stringify({ cleared: [], skipped: [...Array(100)].map((_, i) => i + 1), extra: true, muted: true }); });
+  await ctx.addInitScript(LANG => { if (!localStorage['justmax.v1']) localStorage['justmax.v1'] = JSON.stringify({ cleared: [], skipped: [...Array(100)].map((_, i) => i + 1), extra: true, muted: true, lang: LANG }); }, process.env.GLANG);
   const page = await ctx.newPage();
   if (process.env.TOUCH && !process.env.ENGINE) { // 안드로이드 크롬처럼 마우스 대신 손가락으로
     const c = await ctx.newCDPSession(page); let x = 0, y = 0, d = false;

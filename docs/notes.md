@@ -17,3 +17,7 @@
 ## 이스터에그
 - 100번을 깬 뒤 처음 화면 제목의 Max를 누르면 맥스가 자기를 부른 줄 알고 대답한다.
 - Just를 누르면 "그건 제 성이에요."라고 한다.
+
+## 영어판의 이름
+- 고양이는 Mini. 대사 "Mini really loves boxes."
+- Just를 누르면 "That's only half of me."라고 한다(영어에서는 Just가 성이 아니라서 바꿈).

@@ -12,3 +12,7 @@
 | `layout.mjs` | 화면 크기 20종에서 잘림과 겹침 검사 |
 | `webdriver.mjs` | Firefox와 WebKitGTK 어댑터 (`ENGINE=firefox` 또는 `webkit`) |
 | `font.sh` | 제목 글꼴을 게임에 쓰는 글자만 담아 다시 생성 |
+
+## 영어판
+- `GLANG=en node tests/solve.mjs`, `GLANG=en node tests/layout.mjs`: 영어로 돌린다.
+- `node tests/english.mjs`: 영어로 했을 때 화면과 힌트에 한글이 남는지 본다.

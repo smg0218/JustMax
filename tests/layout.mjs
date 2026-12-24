@@ -20,6 +20,12 @@ const check = () => {
     if (!vis(e) || e.closest('.flood')) continue; const r = e.getBoundingClientRect(), n = (e.className || e.tagName) + ':' + e.textContent.slice(0, 8), T = 3;
     if (r.left < -T || r.right > W + T || (document.body.dataset.screen !== 'list' && (r.top < -T || r.bottom > H + T))) out.push(`잘림 ${n} [${[r.left, r.top, r.right, r.bottom].map(Math.round)}]`);
   }
+  // 글자가 단추나 카드 밖으로 넘치는지, 글이 화면 밖으로 나가는지 (언어마다 길이가 다르다)
+  for (const e of document.querySelectorAll('.pbtn, .card, .cell, .big, #arena b.at, .hud button, #arena [role=status], .home .lang')) {
+    if (!vis(e) || !e.textContent.trim() || e.closest('.flood')) continue; const g = document.createRange(); g.selectNodeContents(e); const t = g.getBoundingClientRect(), r = e.getBoundingClientRect(), n = e.textContent.trim().slice(0, 14);
+    if (document.body.dataset.ch !== '7' || !e.closest('[style*=translateX]')) if (t.left < -2 || t.right > W + 2) out.push(`글 잘림 ${n}`);
+    if (e.matches('.pbtn, .card, .cell, .big, .hud button, [role=status]') && (t.width > r.width + 1 && t.height < r.height * 3 || t.height > r.height + 6)) out.push(`글 넘침 ${n} ${Math.round(t.width)}x${Math.round(t.height)}>${Math.round(r.width)}x${Math.round(r.height)}`);
+  }
   if (head) {
     const g = document.createRange(); g.selectNodeContents(head);
     for (const h of g.getClientRects()) for (const e of document.querySelectorAll('.arena .thumb, .arena .pbtn, .arena .cell, .arena .card, .arena canvas, .arena button.at')) {
@@ -32,7 +38,7 @@ const check = () => {
 await Promise.all([0, 1, 2, 3].map(async () => {
   while (jobs.length) {
     const [name, [w, h]] = jobs.shift(), ctx = await browser.newContext({ viewport: { width: w, height: h } }), res = {};
-    await ctx.addInitScript(() => { localStorage['justmax.v1'] = JSON.stringify({ cleared: [50, 100], skipped: [...Array(100)].map((_, i) => i + 1), extra: true, muted: true }); });
+    await ctx.addInitScript(LANG => { localStorage['justmax.v1'] = JSON.stringify({ cleared: [50, 100], skipped: [...Array(100)].map((_, i) => i + 1), extra: true, muted: true, lang: LANG }); }, process.env.GLANG);
     const p = await ctx.newPage();
     for (const s of ['home', 'stages', 'stages-2', ...[...Array(100)].map((_, i) => 'stage-' + (i + 1))]) {
       await p.goto(srv.url + '#' + s); if (s === 'home') await p.evaluate(() => document.fonts.ready);

@@ -160,6 +160,21 @@ const T = {
     }
     return true;
   },
+  '언어: 기본은 한국어, 바꾸면 기록은 그대로 두고 영어로, 기록을 지워도 언어는 남는다': async () => {
+    const p = await open(1), H = /[가-힣]/, text = async () => (await p.textContent('#app')).replaceAll('한국어', ''), reload = f => Promise.all([p.waitForEvent('load'), f()]).then(() => sleep(150));
+    await p.goto(srv.url + '#home'); await sleep(150); if (!H.test(await text())) return '기본이 한국어가 아님';
+    await p.evaluate(() => { const d = JSON.parse(localStorage['justmax.v1']); d.cleared = [1, 2]; localStorage['justmax.v1'] = JSON.stringify(d); }); await reload(() => p.reload());
+    await reload(() => p.click('.lang')); if (H.test(await text()) || await p.evaluate(() => document.documentElement.lang) !== 'en') return '영어로 안 바뀜';
+    await p.goto(srv.url + '#stages'); await sleep(150); if (await p.locator('.tile.done').count() !== 2) return '기록이 사라짐';
+    await p.click('#wipe'); await sleep(600); await p.click('#wipe'); await sleep(100); await reload(() => p.reload()); if (H.test(await text())) return '기록을 지우니 언어도 돌아감';
+    await reload(() => p.click('.lang')); return H.test(await text()) && !p.url().includes('lang=');
+  },
+  '언어: ?lang=en 주소와, 저장이 막힌 브라우저에서도 바뀐다': async () => {
+    const c = await browser.newContext(), p = await c.newPage(), en = () => p.evaluate(() => document.documentElement.lang === 'en'), sw = () => Promise.all([p.waitForEvent('load'), p.click('.lang')]).then(() => sleep(150));
+    await p.goto(srv.url + '?lang=en'); await sleep(150); if (!await en()) return '주소로 안 됨'; await sw(); if (await en() || p.url().includes('lang')) return '주소로 연 뒤 한국어로 못 돌아감';
+    await p.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw Error('막힘'); } }); });
+    await p.goto(srv.url + '?x#home'); await sleep(150); await sw(); if (!await en()) return '저장이 막히면 안 바뀜'; await sw(); return !await en();
+  },
 };
 let bad = 0;
 const names = Object.keys(T);

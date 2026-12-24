@@ -10,5 +10,8 @@ CONC=4 SIZE=2560x1305 node tests/solve.mjs > "$d/2560x1305" 2>&1 || r=1
 wait $t || r=1
 node tests/regress.mjs > "$d/regress" 2>&1 || r=1
 node tests/layout.mjs > "$d/layout" 2>&1 || r=1
+node tests/english.mjs > "$d/english" 2>&1 || r=1
+GLANG=en SIZE=390x700 node tests/solve.mjs > "$d/en-solve" 2>&1 || r=1
+GLANG=en node tests/layout.mjs > "$d/en-layout" 2>&1 || r=1
 for f in "$d"/*; do echo "== ${f##*/}"; grep -v '^✓' "$f"; done
 exit $r

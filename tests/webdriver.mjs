@@ -65,7 +65,7 @@ export async function launch(engine) {
         errors: () => js('() => window.__errs || []'),
         screenshot: async ({ path }) => { const b = Buffer.from(await call('GET', '/screenshot'), 'base64'); await writeFile(path, b); return b; },
       };
-      return { route: async () => {}, addInitScript: async f => { inits.push(f); }, newPage: async () => page, close: async () => { await call('DELETE', '').catch(() => {}); proc.kill(); all.delete(proc); } };
+      return { route: async () => {}, addInitScript: async (f, a) => { inits.push(a === undefined ? f : `() => (${f})(${JSON.stringify(a)})`); }, newPage: async () => page, close: async () => { await call('DELETE', '').catch(() => {}); proc.kill(); all.delete(proc); } };
     },
     close: async () => { for (const p of all) p.kill(); },
   };
