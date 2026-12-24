@@ -58,7 +58,7 @@ function home() {
       b.el.dataset.ch = 6; if (!store.extra) b.el.classList.add('warn');
       s.goal(() => a.full || b.full); s.part2 = () => b.full;
       // 제목과 첫 게이지 사이의 빈자리에 산다
-      if (store.isCleared(ALL)) residents(s, () => [(el.querySelector('h1').getBoundingClientRect().bottom - el.getBoundingClientRect().top) / s.u, s.H * .6 - size / 2 - 4]);
+      if (store.isCleared(ALL)) residents(s, () => [(el.querySelector('h1').getBoundingClientRect().bottom - el.getBoundingClientRect().top) / s.u, s.H * .6 - size / 2 - 4], el.querySelectorAll('.layer:first-child h1 span'));
     } },
   });
   s.counterEl.append(document.createElement('b'));

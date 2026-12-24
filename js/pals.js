@@ -8,10 +8,14 @@ export const CAT = `<svg viewBox="0 0 120 84" width="100%" style="display:block"
 // 종이 상자. 고양이는 상자 앞면 뒤에 그려서 안에 앉은 것처럼 보인다.
 export const box = full => `<svg viewBox="0 0 160 120" style="display:block;width:100%;height:100%;overflow:visible"><path d="M24 58h112v26H24z" fill="#6f4622"/>${full ? `<g class="in" transform="translate(20 2)">${cat}<path d="M34 74c-10 0-12 16 0 16s10-16 0-16zM86 74c-10 0-12 16 0 16s10-16 0-16z" fill="var(--ink)" transform="translate(0 -8)"/></g>` : ''}<path d="M20 66h120l-6 52H26z" fill="#cf965a"/><path d="M20 66 4 84l16 8 12-26zM140 66l16 18-16 8-12-26z" fill="#b87c43"/><path d="M71 66h18v18H71z" fill="#ecd0a4"/>${full ? '<path d="M44 64h18v7a9 9 0 0 1-18 0zM98 64h18v7a9 9 0 0 1-18 0z" fill="var(--ink)" stroke="#cf965a" stroke-width="2"/>' : ''}</svg>`;
 
+// 공식 이름. 고양이는 미니, 동그라미는 맥스(성은 저스트).
+// 맥스의 이름은 화면에 글로 적지 않는다. 처음 화면의 제목이 이름표다.
+const CAT_NAME = '미니';
 const SAY = {
   face: {
-    name: '마스코트', tap: ['또 왔네요!', '오늘은 뭘 올릴까요?', '저 말고 아래 걸 끌어 주세요.', '99에서 놓아준 거, 아직 기억해요.', '최대가 아니어도 괜찮아요. 농담이에요.', '간지러워요. 77번 친구한테 하세요.'],
+    name: '마스코트', tap: ['또 왔네요!', '오늘은 뭘 올릴까요?', `${CAT_NAME}는 상자를 무척 좋아해요.`, '저 말고 아래 걸 끌어 주세요.', '99에서 놓아준 거, 아직 기억해요.', '최대가 아니어도 괜찮아요. 농담이에요.', '간지러워요. 77번 친구한테 하세요.'],
     pull: ['어어, 저는 이제 은퇴했어요.', '여기가 제 100이에요.', '끌려다니는 건 이제 당신 차례예요.', '아무리 끌어도 더 갈 데가 없어요.'],
+    called: ['네?', '저 부르셨어요?', '네, 듣고 있어요.', '이름이 너무 크게 적혀 있긴 해요.'], surname: ['그건 제 성이에요.', '성만 부르면 서운해요.'],
   },
   cat: {
     name: '상자 속 고양이', tap: ['야옹.', '(골골골골)', '야옹? (생선은 어디 있냐는 뜻)', '(상자가 아주 마음에 든다)', '(못 들은 척한다)'],
@@ -19,15 +23,15 @@ const SAY = {
   },
 };
 // 100번을 깬 사람의 처음 화면에 사는 둘. 누르면 말하고, 끌면 버틴다.
-export function residents(s, room) {
+export function residents(s, room, title) {
   const bubble = s.el('b', 'talk'); bubble.setAttribute('role', 'status'); let quiet = 0, size = 60, left = 0, who = null;
   const aim = () => { const isCat = who === c; bubble.classList.toggle('r', isCat); bubble.style.left = isCat ? 'auto' : left + 'px'; bubble.style.right = isCat ? s.W * .07 + size * 1.44 + 10 + 'px' : 'auto'; };
   const talk = (e, t) => { who = e; bubble.textContent = t; aim(); bubble.classList.add('on'); quiet = 2.8; e.getAnimations().forEach(a => a.cancel()); };
   const make = (k, html) => {
-    const e = s.el('button', 'pal ' + k, { html }), n = { tap: 0, pull: 0 }; let x = 0, y = 0, far = false;
+    const e = s.el('button', 'pal ' + k, { html }), n = { tap: 0, pull: 0, called: 0, surname: 0 }; let x = 0, y = 0, far = false;
     e.setAttribute('aria-label', SAY[k].name);
     const say = how => { const a = SAY[k][how]; talk(e, a[n[how]++ % a.length]); };
-    const tap = () => { say('tap'); sfx.pop(); e.animate({ transform: ['none', 'translateY(-14px) scale(1.04)', 'none', 'scale(1.08,.9)', 'none'] }, 420); };
+    const tap = (how = 'tap') => { say(how); sfx.pop(); e.animate({ transform: ['none', 'translateY(-14px) scale(1.04)', 'none', 'scale(1.08,.9)', 'none'] }, 420); };
     s.drag(e, {
       start: () => { x = y = 0; far = false; },
       // 고무줄처럼 조금만 딸려 오다가 멈춘다
@@ -35,9 +39,10 @@ export function residents(s, room) {
       end: (_, ev) => { const t = e.style.transform; e.style.transform = ''; if (far) e.animate({ transform: [t, 'translate(-4px,0)', 'translate(3px,0)', 'none'] }, 300); else if (ev.type === 'pointerup') tap(); },
     });
     s.on(e, 'click', ev => { if (!ev.detail) tap(); }); // 키보드
-    return e;
+    e.answer = tap; return e;
   };
   const f = make('face', face('smile')), c = make('cat', box(true));
+  title.forEach((t, i) => s.on(t, 'click', () => f.answer(i ? 'called' : 'surname')));
   // 동그라미, 말풍선, 고양이 순서로 놓고 말풍선 꼬리는 말하는 쪽을 가리킨다
   const place = () => {
     const [top, bottom] = room(), y = (top + bottom) / 2, side = s.W * .07; size = Math.max(34, Math.min(84, (bottom - top) * .86, s.W * .17));

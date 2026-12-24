@@ -149,6 +149,17 @@ const T = {
     }
     return true;
   },
+  '100번을 깬 뒤 고양이 이름이 나오고, 제목을 누르면 마스코트가 대답한다': async () => {
+    for (const [w, h] of [[320, 568], [390, 700], [1366, 633]]) {
+      const p = await open(1, { w, h }), home = async c => { await p.evaluate(c => { localStorage['justmax.v1'] = JSON.stringify({ cleared: c, skipped: [], extra: true, muted: true }); }, c); await p.goto('about:blank'); await p.goto(srv.url); await sleep(300); };
+      const word = n => p.locator('.home > .layer:first-child h1 span').nth(n).boundingBox(), hit = async n => { const b = await word(n); await p.mouse.click(b.x + b.width * .3, b.y + b.height / 2); await sleep(120); return p.textContent('.talk'); };
+      await home([50]); const b = await word(1); await p.mouse.click(b.x + 20, b.y + b.height / 2); if (await p.locator('.talk').count()) return '깨기 전에 대답함';
+      await home([50, 100]); const a = [await hit(1), await hit(0)], said = []; for (let i = 0; i < 7; i++) { await p.click('.pal.face'); said.push(await p.textContent('.talk')); }
+      if (a[0] !== '네?' || a[1] !== '그건 제 성이에요.' || !said.includes('미니는 상자를 무척 좋아해요.') || /맥스/.test(await p.textContent('body'))) return `${w}x${h} ${a} ${said}`;
+      await p.context().close();
+    }
+    return true;
+  },
 };
 let bad = 0;
 const names = Object.keys(T);
