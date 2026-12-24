@@ -30,7 +30,7 @@ export default [
       const flee = () => {
         if (wait > 0) return;
         g.move(...spots[n++]); wait = .25; sfx.pop();
-        s.say(['저리 가세요.', '왜 이러세요.', '아는 사이인가요?', '헉, 헉.', '잠깐만요…', '지쳤습니다. 마음대로 하세요.'][n - 1]);
+        s.say(['저리 가세요.', '왜 이러세요.', '아는 사이인가요?', '헉, 헉.', '잠깐만요...', '지쳤습니다. 마음대로 하세요.'][n - 1]);
       };
       s.on(s.root, 'pointermove', run);
       s.on(s.root, 'pointerdown', e => { if (run(e)) { e.stopPropagation(); e.preventDefault(); } }, { capture: true });

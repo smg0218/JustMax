@@ -15,7 +15,7 @@ export default [
       const eyes = on => { face.innerHTML = on ? '<svg viewBox="0 0 92 92"><circle cx="30" cy="42" r="13" fill="var(--bg)"/><circle cx="62" cy="42" r="13" fill="var(--bg)"/><circle cx="30" cy="46" r="6" fill="var(--ink)"/><circle cx="62" cy="46" r="6" fill="var(--ink)"/></svg>' : ''; face.style.outline = on ? '8px solid var(--fill)' : ''; };
       s.tick(dt => {
         if (look > 0) { look -= dt; seen += dt; if (look <= 0) { k = 0; sp = 5 + Math.random() * 9; eyes(false); } } else { k += dt * sp; if (k >= TXT.length + 1) { seen = 0; look = 1.1 + Math.random() * .9; eyes(true); sfx.tick(1); } }
-        say.textContent = look > 0 ? '…' : TXT.slice(0, Math.max(1, Math.floor(k)));
+        say.textContent = look > 0 ? '...' : TXT.slice(0, Math.max(1, Math.floor(k)));
         if (want > g.v + .3) {
           if (look > 0 && seen > .3) { g.drop(); g.set(0); want = 0; g.shake(); sfx.bad(); s.toast('움직였습니다! 처음부터.'); return; }
           if (look <= 0) g.set(Math.min(want, g.v + 20 * dt));
@@ -55,7 +55,7 @@ export default [
         rest -= dt; if (free) return;
         if (held && want > 8) {
           st += dt; g.set(Math.min(want, 34 * Math.min(1, st * 1.5) + Math.sin(st * 30) * (1 + st)));
-          say.textContent = st < .9 ? '영차.' : st < 1.7 ? '영차아…!' : st < 2.3 ? '으으으으…' : '으아아아악!!!'; f.style.scale = 1 + st * .09; f.style.rotate = -st * 6 + 'deg';
+          say.textContent = st < .9 ? '영차.' : st < 1.7 ? '영차아...!' : st < 2.3 ? '으으으으...' : '으아아아악!!!'; f.style.scale = 1 + st * .09; f.style.rotate = -st * 6 + 'deg';
           if (st > 4.6) { held = false; st = 0; rest = 1.2; g.drop(); s.toast('먼저 지쳐서 놓쳤습니다.'); sfx.bad(); }
         } else { g.set(g.v - 120 * dt); f.style.scale = 1; f.style.rotate = '0deg'; if (!held && rest <= 0) say.textContent = '덤벼.'; }
       });
@@ -141,7 +141,7 @@ export default [
         if (hot > 0) { g.set(g.v + Math.min(l, 40) * .055); f.style.rotate = Math.sin(performance.now() / 40) * 4 * g.p + 'deg'; } else if (l > 1 && g.v < 20) { g.set(Math.min(20, g.v + l * .1)); if (g.v >= 20 && performance.now() - told > 3000) { told = performance.now(); s.toast('억지웃음입니다. 진짜로 웃겨 주세요.'); } }
       } });
       s.tick(dt => { hot -= dt; if (hot <= 0) { g.set(g.v - 16 * dt); f.style.rotate = ''; } draw(); if (g.v > 45 && performance.now() - told > 5000) { told = performance.now(); s.toast(pick(['푸흡', '아 그만ㅋㅋ', '거긴 안 돼ㅋㅋㅋ'])); } });
-      btn(s, 50, 82, '농담하기', () => { g.set(g.v - 15); sfx.bad(); s.toast(pick(['소가 웃으면? 우하하. …썰렁합니다.', '왕이 넘어지면? 킹콩. …더 슬퍼졌습니다.', '…안 웃깁니다.'])); }, 'height:44px;padding:0 24px');
+      btn(s, 50, 82, '농담하기', () => { g.set(g.v - 15); sfx.bad(); s.toast(pick(['소가 웃으면? 우하하. ...썰렁합니다.', '왕이 넘어지면? 킹콩. ...더 슬퍼졌습니다.', '...안 웃깁니다.'])); }, 'height:44px;padding:0 24px');
     } },
 
   { title: '보스전', sub: '강력한 보스가 나타났습니다!', win: '보스가 건강해졌습니다.',
@@ -152,12 +152,12 @@ export default [
       boss.innerHTML = '<svg viewBox="0 0 170 150" width="100%" style="display:block"><path d="M20 150C0 70 30 30 40 34L34 2l34 24h34l34-24-6 32c10-4 40 36 20 116z" fill="var(--ink)"/><path d="M46 64l28 12M124 64 96 76" stroke="var(--fill)" stroke-width="9" stroke-linecap="round"/><circle cx="62" cy="86" r="8" fill="var(--fill)"/><circle cx="108" cy="86" r="8" fill="var(--fill)"/><path class="m" d="M56 122l10-10 10 10 10-10 10 10 10-10 8 10" stroke="var(--fill)" stroke-width="6" fill="none"/></svg>';
       const hit = k => { boss.style.scale = k; s.after(150, () => { boss.style.scale = 1; }); };
       const refill = () => { pots.forEach(p => p.el.remove()); praise = false; pots = [37, 63].map(x => { const e = css(s.el('div', 'card', { x, y: 74, text: '물약' }), 'width:84px;height:46px;font-size:20px;touch-action:none'), m = mover(s, e, { x, y: 74, end: () => {
-        if (Math.abs(m.y - 52) < 13 && Math.abs(m.x - 50) < 24) { if (!pots.includes(m)) return; e.remove(); g.set(g.v + 15); hit(1.15); sfx.max(); s.toast('보스가 물약을 마셨습니다. “…고맙다?”'); return; }
+        if (Math.abs(m.y - 52) < 13 && Math.abs(m.x - 50) < 24) { if (!pots.includes(m)) return; e.remove(); g.set(g.v + 15); hit(1.15); sfx.max(); s.toast('보스가 물약을 마셨습니다. “...고맙다?”'); return; }
         if (m.moved < 8) s.toast('당신은 이미 건강합니다.'); m.put(x, 74); } }); return m; }); };
       refill();
-      btn(s, 20, 89, '공격', () => { g.set(g.v - 20); hit(.85); sfx.bad(); if (g.v <= 0) { s.toast('이겼습니다! …그런데 최대가 아닙니다.'); g.set(60); refill(); } else s.toast('효과는 굉장했습니다. 최대에서 멀어졌습니다.'); }, 'width:27%;height:48px');
+      btn(s, 20, 89, '공격', () => { g.set(g.v - 20); hit(.85); sfx.bad(); if (g.v <= 0) { s.toast('이겼습니다! ...그런데 최대가 아닙니다.'); g.set(60); refill(); } else s.toast('효과는 굉장했습니다. 최대에서 멀어졌습니다.'); }, 'width:27%;height:48px');
       btn(s, 50, 89, '방어', () => s.toast('아무도 공격하지 않았습니다.'), 'width:27%;height:48px');
-      btn(s, 80, 89, '칭찬', () => { if (praise) { s.toast('보스: “…한 번이면 됐다.”'); return; } praise = true; g.set(g.v + 10); hit(1.1); sfx.pop(); s.toast('보스가 얼굴을 붉혔습니다.'); }, 'width:27%;height:48px');
+      btn(s, 80, 89, '칭찬', () => { if (praise) { s.toast('보스: “...한 번이면 됐다.”'); return; } praise = true; g.set(g.v + 10); hit(1.1); sfx.pop(); s.toast('보스가 얼굴을 붉혔습니다.'); }, 'width:27%;height:48px');
       let stuck = 0; s.tick(dt => { stuck = !g.full && praise && !pots.some(p => p.el.isConnected) ? stuck + dt : 0; if (stuck > 2.5) { stuck = 0; g.set(60); refill(); s.toast('보스가 전열을 가다듬었습니다. 다시.'); } });
     } },
 

@@ -118,7 +118,7 @@ export default [
   { title: '유료 콘텐츠', sub: '80까지는 무료입니다.', win: '한 푼도 안 쓰셨습니다.',
     hints: ['돈은 없습니다. 하지만 깎아 달라고는 할 수 있습니다.', '“깎아 주세요”를 누르고 대답을 끝까지 들은 다음 또 누르세요. 재촉하면 원래 값으로 돌아갑니다. 0이 되면 사세요.'],
     setup(s) {
-      const P = [100, 70, 40, 15, 0], A = ['100코인입니다.', '…70코인. 단골이시니까.', '하아… 40코인.', '15코인! 저도 먹고살아야죠.', '…그냥 가져가세요. 0코인.']; let i = 0, busy = 0, paid = false, open = false;
+      const P = [100, 70, 40, 15, 0], A = ['100코인입니다.', '...70코인. 단골이시니까.', '하아... 40코인.', '15코인! 저도 먹고살아야죠.', '...그냥 가져가세요. 0코인.']; let i = 0, busy = 0, paid = false, open = false;
       const g = s.gauge({ y: 40, filter: v => (v > 80 && !paid ? (open || shop(), 80) : v) });
       const box = css(s.el('div', 'at', { x: 50, y: 74 }), 'width:94%;max-width:520px;height:38%;background:var(--track);color:var(--tink);border-radius:16px;visibility:hidden');
       const msg = label(s, 50, 24, '', 'font-size:18px;width:92%', box), own = label(s, 50, 47, '가진 돈 0코인', 'font-size:15px;white-space:nowrap', box);
@@ -126,7 +126,7 @@ export default [
       const cut = () => {
         if (busy > 0) { i = 0; busy = 0; msg.textContent = '재촉하지 마세요! 다시 100코인.'; sfx.bad(); return; }
         if (i === 4) { i = 0; msg.textContent = '공짜도 싫다고요? 100코인.'; sfx.bad(); return; }
-        busy = 1.3 + i * .3; msg.textContent = '음… 잠시만요…';
+        busy = 1.3 + i * .3; msg.textContent = '음... 잠시만요...';
       };
       const buy = () => { if (busy > 0) return cut(); if (P[i]) { sfx.bad(); msg.textContent = `잔액이 부족합니다. ${P[i]}코인입니다.`; return; } paid = true; sfx.max(); box.style.visibility = 'hidden'; s.toast('구매해 주셔서 감사합니다.'); };
       btn(s, 34, 76, '깎아 주세요', cut, 'height:50px', box); btn(s, 78, 76, '구매', buy, 'height:50px', box);

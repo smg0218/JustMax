@@ -70,6 +70,9 @@ const T = {
       // 글꼴에 없는 글자는 뒤에 적은 대체 글꼴에 따라 폭이 달라지거나, 빈 글자와 모양이 같다
       const draw = (f, t) => { c.canvas.width = c.canvas.height = 60; c.font = `40px ${f}`; c.fillText(t, 5, 45); return c.canvas.toDataURL(); };
       const miss = [...new Set(src.match(/[가-힣]/g))].filter(t => w('serif', t) !== w('monospace', t) || draw('"Black Han Sans",sans-serif', t) === draw('sans-serif', t));
+      const [st, pre] = [document.querySelector('style').textContent, document.querySelector('link[as=font]').getAttribute('href')];
+      if (!/title-[0-9a-f]{8}\.woff2/.test(pre) || !st.includes(pre)) return '글꼴 파일 이름에 내용 표시가 없음';
+      if (/…/.test(src.replace(/\/\/ .*/g, ''))) return '제목 글꼴에 없는 말줄임표(…)가 대사에 있음. ... 으로 쓰기';
       return !miss.length || '없는 글자: ' + miss.join('');
     });
   },

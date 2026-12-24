@@ -1,5 +1,5 @@
 // 100개 스테이지를 실제 마우스 입력으로 전부 푸는 회귀 테스트.
-// 사용법: node tests/solve.mjs [스테이지번호 …]   (SIZE=390x700 처럼 화면 크기 지정 가능)
+// 사용법: node tests/solve.mjs [스테이지번호 ...]   (SIZE=390x700 처럼 화면 크기 지정 가능)
 import { createRequire } from 'node:module';
 import { cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';

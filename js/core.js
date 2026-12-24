@@ -223,7 +223,7 @@ export class Stage {
       window.addEventListener('blur', fin, opt);
     });
   }
-  // 아무 요소나 게이지로 만든다(제목, 글자, 배경…).
+  // 아무 요소나 게이지로 만든다(제목, 글자, 배경 등).
   scrub(el, { max = 100, px = 200, axis = 'x', value = 0, label = '?', draw, goal = true, filter, onChange }) {
     const g = {
       v: value, get full() { return g.v >= max; }, get p() { return g.v / max; },

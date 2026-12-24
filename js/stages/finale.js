@@ -83,7 +83,7 @@ export default { title: '전부', sub: '마지막입니다. 끝까지 올리세�
       act = 4; b.remove(); sfx.pop(); box.animate({ scale: [1, 2.2], opacity: [1, 0] }, { duration: 500, fill: 'forwards' }); s.after(450, () => { box.remove(); last(); });
     };
     const last = () => {
-      s.say('100번, 전부.'); talk.style.left = '32%'; talk.style.top = '56%'; talk.style.width = '56%'; talk.textContent = '…정말 끝낼 거예요?';
+      s.say('100번, 전부.'); talk.style.left = '32%'; talk.style.top = '56%'; talk.style.width = '56%'; talk.textContent = '...정말 끝낼 거예요?';
       const sky = css(s.el('div'), 'position:absolute;left:-100vw;right:-100vw;bottom:0;height:0;overflow:hidden;pointer-events:none'); s.root.prepend(sky);
       const bands = css(s.el('div', '', { html: [10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map(c => `<i data-ch="${c}" style="flex:1;background:var(--bg)"></i>`).join('') }, sky), 'position:absolute;left:0;right:0;bottom:0;height:calc(var(--H)*1);display:flex;flex-direction:column');
       bands.lastChild.style.flex = 1;
@@ -93,13 +93,13 @@ export default { title: '전부', sub: '마지막입니다. 끝까지 올리세�
       const g = s.gauge({ x: 80, y: 61, angle: -90, len: .56, size: 78, goal: false, label: '마지막 게이지', canGrab: () => !end, keys: () => !end, onGrab: g => { want = g.v; }, filter: (v, d, g) => { if (!g.dragging) return Math.min(v, 99); want = clamp(want + d, 0, 99); return Math.min(g.v, want); }, onChange: g => {
         sky.style.height = g.p * (end ? 100 : 82) + '%'; if (end) return; while (n < SAY.length && g.v >= SAY[n][0]) talk.textContent = SAY[n++][1]; g.mood(g.v > 70 ? 'smile' : g.v > 25 ? 'flat' : 'sad'); if (g.v >= 99 && !hold) { hold = .01; talk.textContent = '99. 이 마지막 1은 끌어서는 안 올라가요.'; sfx.pop(); }
       }, onRelease: g => {
-        if (end || g.v < 99) return; end = true; g.o.readonly = true; talk.textContent = '…놓아주는 거예요?'; g.mood('open');
+        if (end || g.v < 99) return; end = true; g.o.readonly = true; talk.textContent = '...놓아주는 거예요?'; g.mood('open');
         s.after(1700, () => { g.mood('smile'); talk.textContent = '고마워요. 마지막은 제가 갈게요.'; s.after(1500, () => { go = true; }); });
       } }); alive(g, 'sad'); let go = false;
       s.tick(dt => {
         if (go) { g.set(g.v + dt * .55); if (g.v >= 99.5) { g.set(100); if (!over) { over = true; } } return; }
         if (!end && g.dragging && want > g.v) g.set(Math.min(want, g.v + 15 * dt));
-        if (hold && !end && g.dragging) { hold += dt; if (hold > 3.5) { hold = .01; g.shake(); talk.textContent = talk.textContent.startsWith('꽉') ? '100판 동안 잡고만 계셨잖아요. 한 번쯤은….' : '꽉 잡고 계시네요. 그럼 저도 못 가요.'; } }
+        if (hold && !end && g.dragging) { hold += dt; if (hold > 3.5) { hold = .01; g.shake(); talk.textContent = talk.textContent.startsWith('꽉') ? '100판 동안 잡고만 계셨잖아요. 한 번쯤은...' : '꽉 잡고 계시네요. 그럼 저도 못 가요.'; } }
       });
     };
     one();
