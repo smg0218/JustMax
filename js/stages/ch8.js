@@ -2,8 +2,8 @@
 import { clamp, shuffle } from '../core.js';
 import { sfx } from '../sound.js';
 import { css, label, btn, bar, pick, mover, dist } from './lib.js';
+import { CAT, box } from '../pals.js';
 
-export const CAT = '<svg viewBox="0 0 120 84" width="100%" style="display:block"><path d="M14 80c-8-26 2-44 14-48L30 8l18 16h24L90 8l2 24c12 4 22 22 14 48z" fill="var(--ink)"/><circle cx="44" cy="44" r="6" fill="var(--bg)"/><circle cx="76" cy="44" r="6" fill="var(--bg)"/><path d="M52 58q8 8 16 0" stroke="var(--bg)" stroke-width="4" fill="none" stroke-linecap="round"/></svg>';
 
 export default [
   { title: '무궁화 꽃이', sub: '술래가 볼 때 움직이면 처음부터입니다.', win: '술래보다 한 수 위였습니다.',
@@ -26,14 +26,16 @@ export default [
   { title: '고양이', sub: '자리를 잡았습니다. 비켜 줄 생각은 없어 보입니다.', win: '고양이는 결국 상자를 이기지 못합니다.',
     hints: ['밀어도 돌아오고, 들고 있어도 놓아주지 않습니다. 고양이가 스스로 가고 싶어 할 만한 것을 주세요.', '생선도 장난감도 잠깐뿐입니다. 비싼 것 말고 빈 상자를 누르세요.'],
     setup(s) {
-      let x = 50, y = 42, tx = 50, ty = 42, stay = 0, home = true, drag = false, boxed = false;
+      let x = 50, y = 42, tx = 50, ty = 42, stay = 0, home = true, drag = false, boxed = false, box72 = null;
       const g = s.gauge({ y: 48, len: .82, filter: (v, d, g) => { if (!boxed) { if (g.v < 50 && v > 30) { if (!g.t || performance.now() - g.t > 2500) { g.t = performance.now(); s.toast(drag ? '야옹. (들려서도 앞발로 붙잡는 중)' : '야옹. (비키지 않음)'); } return Math.max(g.v, 30); } } return v; } });
       const c = css(s.el('div', 'at', { x, y, html: CAT }), 'width:min(26%,130px);z-index:5;cursor:grab');
       s.drag(c, { start: () => { drag = true; }, move: (_, d) => { x = clamp(x + d.x / s.W * 100, 12, 88); y = clamp(y + d.y / s.H * 100, 26, 90); }, end: () => { drag = false; if (home) s.toast('돌아옵니다. 고양이니까요.'); } });
       const T = [['생선', '다 먹었습니다.', 1], ['장난감', '3초 만에 질렸습니다.', 1], ['빈 상자', '', 0]];
-      shuffle(T).forEach(([t, m, back], i) => { const X = 19 + i * 31; btn(s, X, 86, t, () => { if (stay === Infinity) return; tx = X; ty = 74; stay = back ? .5 : Infinity; home = false; boxed = !back; c.m = m; sfx.pop(); if (!back) s.toast('들어갔습니다. 나올 생각이 없습니다.'); }, 'width:29%;padding:14px 0;font-size:19px'); });
+      shuffle(T).forEach(([t, m, back], i) => { const X = 19 + i * 31; btn(s, X, 86, t, b => { if (stay === Infinity) return; tx = X; ty = 74; stay = back ? .5 : Infinity; home = false; c.m = m; sfx.pop(); if (!back) { box72 = b; b.innerHTML = box(false); b.setAttribute('aria-label', '빈 상자'); css(b, 'background:none;padding:0;width:auto;height:min(108px,calc(var(--H)*.19),calc(var(--W)*.19));aspect-ratio:4/3;top:85%'); } }, 'width:29%;padding:14px 0;font-size:19px'); });
       s.tick(dt => {
-        if (!drag) { const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy), v = 110 * dt; if (d > v) { x += dx / d * v; y += dy / d * v; } else { x = tx; y = ty; if (!home && (stay -= dt) <= 0) { home = true; tx = 50; ty = 42; s.toast(c.m); } } }
+        if (!drag) { const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy), v = 110 * dt; if (d > v) { x += dx / d * v; y += dy / d * v; } else { x = tx; y = ty; if (box72 && !boxed) { // 폴짝 뛰어들어 앉는다
+          boxed = true; c.style.display = 'none'; box72.innerHTML = box(true); box72.setAttribute('aria-label', '상자에 들어간 고양이'); box72.querySelector('.in').animate({ translate: ['0 -46px', '0 8px', '0 0'] }, 380); box72.animate({ transform: ['none', 'scale(1.12,.86)', 'scale(.96,1.06)', 'none'] }, { duration: 420, delay: 150 }); sfx.max(); s.toast('들어갔습니다. 나올 생각이 없습니다.'); }
+          if (!home && (stay -= dt) <= 0) { home = true; tx = 50; ty = 42; s.toast(c.m); } } }
         c.style.left = x + '%'; c.style.top = y + '%';
       });
     } },

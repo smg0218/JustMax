@@ -64,7 +64,7 @@ const T = {
   '제목 글꼴에 게임이 쓰는 한글이 모두 들어 있어야 한다': async () => {
     const p = await open(1);
     return p.evaluate(async () => {
-      const src = (await Promise.all(['index.html', 'js/app.js', 'js/core.js', 'js/stages/lib.js', 'js/stages/finale.js', ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => `js/stages/ch${i}.js`)].map(f => fetch(f).then(r => r.text())))).join('');
+      const src = (await Promise.all(['index.html', 'js/app.js', 'js/core.js', 'js/pals.js', 'js/stages/lib.js', 'js/stages/finale.js', ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => `js/stages/ch${i}.js`)].map(f => fetch(f).then(r => r.text())))).join('');
       await document.fonts.load('40px "Black Han Sans"', '가'); const c = document.createElement('canvas').getContext('2d');
       const w = (f, t) => { c.font = `40px "Black Han Sans",${f}`; return c.measureText(t).width; };
       // 글꼴에 없는 글자는 뒤에 적은 대체 글꼴에 따라 폭이 달라지거나, 빈 글자와 모양이 같다
@@ -121,6 +121,22 @@ const T = {
     const ride = async to => { let q = await ring(); await p.mouse.move(q[0], q[1]); await p.mouse.down(); for (let t = 0; t < 700; t++) { q = await ring(); if (!q || q[2] >= to) break; await p.mouse.move(q[0], q[1]); await sleep(10); } };
     await ride(20); await p.mouse.up(); await sleep(50); const a = (await ring())[2]; await ride(20); await p.evaluate(() => document.querySelector('#hint').click()); await p.mouse.up(); await p.click('#hx'); const b = (await ring())[2];
     await p.setViewportSize({ width: 768, height: 954 }); await sleep(200); const c = await ring(); await ride(100); await p.mouse.up(); await sleep(3600); return a === 14 && b === 14 && c[0] < 768 && await p.evaluate(() => /빈 상자/.test(document.querySelector('#arena').textContent)) || [a, b, c].join(' ');
+  },
+  '100번을 깨야 처음 화면에 마스코트와 고양이가 살고, 누르면 말하고, 끌어도 움직이지 않는다': async () => {
+    for (const [w, h] of [[320, 568], [390, 700], [1366, 633], [2560, 1305]]) {
+      const p = await open(1, { w, h }), home = async c => { await p.evaluate(c => { localStorage['justmax.v1'] = JSON.stringify({ cleared: c, skipped: [], extra: true, muted: true }); }, c); await p.goto('about:blank'); await p.goto(srv.url); await sleep(300); };
+      await home([50]); if (await p.locator('.pal').count()) return '깨기 전에 나옴';
+      await home([50, 100]); const R = () => p.evaluate(() => { const r = q => [...document.querySelectorAll(q)].map(e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }); return { pal: r('.pal'), solid: [...r('.home > .layer:first-child h1'), ...r('.g .thumb')], talk: r('.talk')[0], w: innerWidth }; });
+      const a = await R(), hit = ([l, t, r, b], [L, T, X, B]) => l < X && r > L && t < B && b > T;
+      if (a.pal.some(x => a.solid.some(y => hit(x, y))) || hit(a.pal[0], a.pal[1])) return `${w}x${h} 겹침`;
+      for (const k of ['face', 'cat']) {
+        const [x, y] = await p.at('.pal.' + k), said = new Set(); for (let i = 0; i < 6; i++) { await p.mouse.click(x, y); await sleep(200); said.add(await p.textContent('.talk')); const t = (await R()).talk; if (t[0] < 0 || t[2] > a.w) return `${w}x${h} 말풍선 잘림`; }
+        await sleep(400); await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x - 200, y + 60, { steps: 6 }); const [X, Y] = await p.at('.pal.' + k), t = await p.textContent('.talk'); await p.mouse.up(); await sleep(400); const [X2, Y2] = await p.at('.pal.' + k);
+        if (said.size < 5 || said.has(t) || Math.hypot(X - x, Y - y) > 40 || Math.hypot(X2 - x, Y2 - y) > 1) return `${w}x${h} ${k} ${said.size} ${t} ${X - x},${Y - y}`;
+      }
+      await p.pull(0, 12, 2400); await sleep(900); if (!p.url().endsWith('#stages')) return `${w}x${h} 시작 안 됨`; await p.context().close();
+    }
+    return true;
   },
 };
 let bad = 0;

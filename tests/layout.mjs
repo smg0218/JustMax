@@ -32,7 +32,7 @@ const check = () => {
 await Promise.all([0, 1, 2, 3].map(async () => {
   while (jobs.length) {
     const [name, [w, h]] = jobs.shift(), ctx = await browser.newContext({ viewport: { width: w, height: h } }), res = {};
-    await ctx.addInitScript(() => { localStorage['justmax.v1'] = JSON.stringify({ cleared: [50], skipped: [...Array(100)].map((_, i) => i + 1), extra: true, muted: true }); });
+    await ctx.addInitScript(() => { localStorage['justmax.v1'] = JSON.stringify({ cleared: [50, 100], skipped: [...Array(100)].map((_, i) => i + 1), extra: true, muted: true }); });
     const p = await ctx.newPage();
     for (const s of ['home', 'stages', 'stages-2', ...[...Array(100)].map((_, i) => 'stage-' + (i + 1))]) {
       await p.goto(srv.url + '#' + s); if (s === 'home') await p.evaluate(() => document.fonts.ready);

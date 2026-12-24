@@ -3,10 +3,8 @@
 import { clamp } from '../core.js';
 import { sfx } from '../sound.js';
 import { css, label, btn } from './lib.js';
-import { CAT } from './ch8.js';
+import { face, CAT, box as carton } from '../pals.js';
 
-const MOUTH = { flat: 'M18 40h16', sad: 'M17 43q9-9 18 0', smile: 'M16 37q10 11 20 0', open: 'M20 38h12v8H20z' };
-export const face = m => `<svg viewBox="0 0 52 60" width="62%" style="display:block;margin:auto"><circle cx="17" cy="24" r="5" fill="currentColor"/><circle cx="35" cy="24" r="5" fill="currentColor"/><path d="${MOUTH[m]}" stroke="currentColor" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const alive = (g, m) => { g.num.style.width = '100%'; g.mood = m => { g.num.innerHTML = face(m); }; g.mood(m); g.draw = () => { g.el.style.setProperty('--p', g.p); g.thumb.setAttribute('aria-valuenow', Math.floor(g.v)); g.el.classList.toggle('full', g.full); }; };
 
 export default { title: '전부', sub: '마지막입니다. 끝까지 올리세요.', win: '전부 최대입니다.',
@@ -61,7 +59,7 @@ export default { title: '전부', sub: '마지막입니다. 끝까지 올리세�
       let boxed = false, retry = 0, leak = 0, ready = false; const said = {}, once = (k, t) => { if (!said[k]) { said[k] = 1; s.toast(t); } };
       const paint = n => { T[n].style.opacity = lit[n] ? 1 : n === 62 ? .22 + retry * .13 : .22; T[n].style.scale = lit[n] ? 1 : .86; }; for (let n = 1; n < 100; n++) paint(n); T[100].style.opacity = .4;
       const cat = css(s.el('div', '', { html: CAT }, box), 'position:absolute;left:0;top:calc(var(--c)*7);width:calc(var(--c)*2);pointer-events:none;z-index:3;transition:left .4s,top .4s;filter:drop-shadow(0 0 2px var(--bg)) drop-shadow(0 0 2px var(--bg))'), under = [71, 72, 81, 82];
-      const b = btn(s, 50, 95.5, '빈 상자', () => invite(), 'height:44px;min-height:0;padding:0 26px;font-size:17px;z-index:5'), invite = () => { if (boxed) return; b.style.translate = ''; boxed = true; sfx.pop(); s.toast('역시 상자였습니다.'); b.textContent = ''; b.append(cat); css(cat, 'left:50%;top:auto;bottom:0;width:54px;translate:-50% 0;transition:none;filter:none'); css(b, 'width:110px;background:var(--track);border:4px solid var(--ink);border-top:0;border-radius:4px 4px 12px 12px;padding:0'); };
+      const b = btn(s, 50, 95.5, '빈 상자', () => invite(), 'height:44px;min-height:0;padding:0 26px;font-size:17px;z-index:5'), invite = () => { if (boxed) return; b.style.translate = ''; boxed = true; sfx.pop(); s.toast('역시 상자였습니다.'); cat.remove(); b.innerHTML = carton(true); css(b, 'height:min(calc(var(--H)*.105),76px);width:auto;aspect-ratio:4/3;background:none;padding:0;top:94.6%'); b.setAttribute('aria-label', '상자에 들어간 고양이'); b.animate({ transform: ['translateY(-10px) scale(.9,1.1)', 'scale(1.1,.88)', 'none'] }, 350); };
       let bx = 0, by = 0; s.drag(b, { move: (_, d) => { if (boxed) return; bx += d.x; by += d.y; b.style.translate = `calc(-50% + ${bx}px) calc(-50% + ${by}px)`; }, end: () => invite() }); // 끌어다 주어도 된다
       let drag = null, from = null;
       const on = (n, first) => {

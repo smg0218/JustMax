@@ -12,8 +12,7 @@ import ch7 from './stages/ch7.js';
 import ch8 from './stages/ch8.js';
 import ch9 from './stages/ch9.js';
 import ch10 from './stages/ch10.js';
-import { face } from './stages/finale.js';
-import { CAT } from './stages/ch8.js';
+import { face, box, residents } from './pals.js';
 
 const CHAPTERS = [
   ['기본은 했습니다', ch1], ['말을 안 듣습니다', ch2], ['안 보입니다', ch3], ['머리를 씁니다', ch4], ['진짜 최대', ch5],
@@ -58,6 +57,8 @@ function home() {
       const b = s.gauge({ y: 77, len: .8, size, min: HALF, max: ALL, goal: false, label: '51~100 시작 게이지', cls: 'more', onChange: g => water(g, 6) });
       b.el.dataset.ch = 6; if (!store.extra) b.el.classList.add('warn');
       s.goal(() => a.full || b.full); s.part2 = () => b.full;
+      // 제목과 첫 게이지 사이의 빈자리에 산다
+      if (store.isCleared(ALL)) residents(s, () => [(el.querySelector('h1').getBoundingClientRect().bottom - el.getBoundingClientRect().top) / s.u, s.H * .6 - size / 2 - 4]);
     } },
   });
   s.counterEl.append(document.createElement('b'));
@@ -132,7 +133,7 @@ function play(n, retries = 0) {
       close();
       const from = n > HALF ? HALF : 0, c = from ? store.cleared.length : store.cleared.filter(k => k <= HALF).length;
       const w = document.createElement('div'); w.className = n === ALL ? 'win fin' : 'win';
-      w.innerHTML = `<h2>MAX</h2>${n === ALL ? `<div class="pals" aria-hidden="true"><span>또 올리러 와요.</span><i class="th">${face('smile')}</i><i class="ct">${CAT}</i></div><div class="end100" aria-hidden="true">${CHAPTERS.map((_, c) => `<i data-ch="${c + 1}" ><b style="width:${[...Array(10)].filter((_, i) => store.isCleared(c * 10 + i + 1)).length * 10}%"></b></i>`).join('')}</div>` : ''}<p>${n === HALF ? '마지막 1%까지 올렸습니다. 그런데 처음 화면에 뭔가 생긴 것 같습니다.' : n === ALL ? (store.cleared.length === ALL ? '이제 정말로 더 올릴 것이 없습니다. 플레이해 주셔서 감사합니다.' : '끝까지 오셨습니다. 이제 건너뛴 스테이지만 남았습니다.') : def.win || QUIPS[n % QUIPS.length]}</p>
+      w.innerHTML = `<h2>MAX</h2>${n === ALL ? `<div class="pals" aria-hidden="true"><span>또 올리러 와요.</span><i class="th">${face('smile')}</i><i class="ct">${box(true)}</i></div><div class="end100" aria-hidden="true">${CHAPTERS.map((_, c) => `<i data-ch="${c + 1}" ><b style="width:${[...Array(10)].filter((_, i) => store.isCleared(c * 10 + i + 1)).length * 10}%"></b></i>`).join('')}</div>` : ''}<p>${n === HALF ? '마지막 1%까지 올렸습니다. 그런데 처음 화면에 뭔가 생긴 것 같습니다.' : n === ALL ? (store.cleared.length === ALL ? '이제 정말로 더 올릴 것이 없습니다. 플레이해 주셔서 감사합니다.' : '끝까지 오셨습니다. 이제 건너뛴 스테이지만 남았습니다.') : def.win || QUIPS[n % QUIPS.length]}</p>
         <p>${store.cleared.length === ALL ? '100개 전부 최대. Just Max.' : `전체 ${c}/${from + HALF}`}</p>
         <div>${last ? '<button class="big" id="whome">처음 화면</button>' : '<button class="big" id="next">다음</button>'}<button class="big alt" id="wlist">목록</button></div>`;
       root.append(w);

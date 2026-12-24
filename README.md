@@ -27,6 +27,7 @@ python3 -m http.server 8000
 | `js/stages/finale.js` | 100번 |
 | `js/stages/lib.js` | 51번부터 쓰는 공용 도구 |
 | `js/app.js` | 홈, 스테이지 목록, 플레이 화면 |
+| `js/pals.js` | 마스코트와 고양이 |
 | `js/version.js` | 버전 |
 | `tests/solve.mjs`, `solve2.mjs` | 100개 스테이지를 실제 마우스 입력으로 푸는 자동 테스트 (**스포일러**) |
 | `tests/layout.mjs` | 화면 크기 20종에서 잘림·겹침 검사 |
