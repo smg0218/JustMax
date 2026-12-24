@@ -9,7 +9,7 @@ export default [
   { title: '비밀번호', sub: '보안 등급을 최대로 올리세요.', win: '아무도 못 뚫습니다. 본인도 못 외웁니다.',
     hints: ['조건을 하나 맞추면 다음 조건이 나옵니다. 앞의 조건도 계속 지켜야 합니다.', '최A3737! 이 답입니다.'],
     setup(s) {
-      let p = []; const sum = t => t.reduce((a, c) => a + (+c || 0), 0), R = [['5글자 이상', t => t.length >= 5], ['대문자 A 포함', t => t.includes('A')], ['숫자를 모두 더하면 20', t => sum(t) === 20, () => ` (지금 ${sum(p)})`], ['느낌표로 끝나기 (팩토리얼 아님)', t => t[t.length - 1] === '!'], ['7글자 이하', t => t.length <= 7], ['같은 글자가 붙어 있으면 안 됨', t => t.every((c, i) => c !== t[i + 1])], ['“최”로 시작', t => t[0] === '최']];
+      let p = []; const sum = t => t.reduce((a, c) => a + (+c || 0), 0), R = [['5글자 이상', t => t.length >= 5], ['대문자 A 포함', t => t.includes('A')], ['숫자를 모두 더하면 20', t => sum(t) === 20, () => ` (지금 ${sum(p)})`], ['느낌표로 끝나기', t => t[t.length - 1] === '!'], ['7글자 이하', t => t.length <= 7], ['같은 글자가 붙어 있으면 안 됨', t => t.every((c, i) => c !== t[i + 1])], ['“최”로 시작', t => t[0] === '최']];
       let shown = 1; const ok = i => i < shown && R[i][1](p); R.forEach((_, i) => s.goal(() => ok(i)));
       const box = label(s, 50, 32, '', 'font:clamp(26px,var(--vw)*9,42px)/1 var(--display);background:var(--track);color:var(--tink);width:92%;max-width:520px;height:58px;border-radius:14px;display:grid;place-content:center;letter-spacing:.06em;white-space:nowrap'), list = css(s.el('div', 'at', { x: 50, y: 53 }), 'width:92%;max-width:520px;height:31%;font:600 clamp(14px,var(--H)*.029,18px)/1.45 var(--text);pointer-events:none');
       const draw = () => { while (shown < 7 && [...Array(shown).keys()].every(ok)) { shown++; sfx.pop(); } box.textContent = p.join('') || '비밀번호'; box.style.opacity = p.length ? 1 : .6; list.innerHTML = R.slice(0, shown).map((r, i) => `<div style="opacity:${ok(i) ? .55 : 1}">${ok(i) ? '●' : '○'} ${r[0]}${r[2]?.() || ''}</div>`).reverse().join(''); };
@@ -17,7 +17,7 @@ export default [
       ['A', '최', '3', '7', '1', '!', '지움', '전부 지움'].forEach(k => btn(s, null, null, k, () => { if (k === '지움') p.pop(); else if (k === '전부 지움') p = []; else if (p.length < 9) p.push(k); sfx.tick(p.length / 9); draw(); }, `padding:0;min-height:0;font-size:${k.length > 1 ? 16 : 28}px`, pad)); draw();
     } },
 
-  { title: '거짓말쟁이', sub: '셋 중 하나만 참말을 합니다. 진짜 게이지를 고르세요.', win: '거짓말을 꿰뚫어 보셨습니다.',
+  { title: '거짓말쟁이', sub: '진짜는 하나뿐이고 참말만 합니다. 가짜 둘은 거짓말만 합니다.', win: '거짓말을 꿰뚫어 보셨습니다.',
     setup(s) {
       const N = ['1번', '2번', '3번']; let r = 0, real, st, busy = false; [0, 1, 2].forEach(i => s.goal(() => r > i));
       const isTrue = ([k, j], t) => (k ? j === t : j !== t);
@@ -25,9 +25,10 @@ export default [
         if (!g.full || busy) return; busy = true; g.drop(); if (i === real) { r++; sfx.max(); if (r === 3) return; s.toast('맞습니다. 다음 판.'); } else { r = 0; sfx.bad(); s.toast('가짜였습니다. 처음부터.'); } s.hints = [s.hints[0], '다음 판을 준비하고 있습니다. 힌트를 닫았다가 다시 열어 주세요.']; s.after(500, deal); } }));
       const t = [0, 1, 2].map(i => { label(s, 9, 42 + i * 21, i + 1, 'font:34px/1 var(--display)'); return label(s, 55, 34 + i * 21, '', 'font-size:18px;white-space:nowrap'); });
       const deal = () => {
-        let sol; do { st = [0, 1, 2].map(i => [Math.random() < .45, Math.random() * 3 | 0]); sol = [0, 1, 2].filter(t => st.filter(x => isTrue(x, t)).length === 1); } while (sol.length !== 1 || new Set(st.map(String)).size < 3);
+        // 진짜라고 가정했을 때 그 게이지의 말만 참이 되는 경우가 딱 하나인 판만 쓴다
+        const old = String(st); let sol; do { st = [0, 1, 2].map(i => [Math.random() < .45, Math.random() * 3 | 0]); sol = [0, 1, 2].filter(t => st.every((x, i) => isTrue(x, t) === (i === t))); } while (sol.length !== 1 || String(st) === old || new Set(st.map(String)).size < 3);
         real = sol[0]; busy = false; gs.forEach(g => g.set(0)); t.forEach((e, i) => { const [k, j] = st[i]; e.textContent = `“${i === j ? '내가' : N[j] + (k ? '이' : '은')} ${k ? '진짜야.' : '가짜야.'}”`; });
-        const who = st.findIndex(x => isTrue(x, real)); s.hints = ['하나씩 진짜라고 가정해 보고, 참말이 딱 하나가 되는 경우를 찾으세요. 세 번 연속 맞혀야 합니다.', `지금 판의 진짜는 ${N[real]}입니다. 그러면 ${N[who]}의 말만 참이 됩니다.`];
+        s.hints = ['하나씩 진짜라고 가정해 보세요. 그 게이지의 말은 참, 나머지 둘의 말은 거짓이어야 합니다. 세 번 연속 맞혀야 합니다.', `지금 판의 진짜는 ${N[real]}입니다. 그러면 ${N[real]}의 말만 참이고 나머지 둘의 말은 거짓이 됩니다.`];
       }; deal();
     } },
 

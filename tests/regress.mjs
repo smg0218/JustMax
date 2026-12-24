@@ -104,6 +104,16 @@ const T = {
   },
   '80번: 자릿수를 사지 않으면 끝나지 않는다': async () => { const p = await open(80), hit = async (t, n) => { for (let i = 0; i < n; i++) await p.evaluate(t => [...document.querySelectorAll('#arena .pbtn')].find(b => b.textContent.startsWith(t)).click(), t); }; for (const n of [10, 10, 10, 16, 19]) { await hit('+', n); await hit('강화', 1); } await hit('+', 9); await sleep(150); return !await p.won(); },
   '89번: 접시가 제자리에 있고 오른쪽 공의 번호가 보인다': async () => { const p = await open(89, { w: 390, h: 700 }), b = p.locator('.cell').first(); await b.click(); await b.click(); await sleep(500); return p.evaluate(() => { const c = getComputedStyle(document.querySelector('.cell')); return c.color !== c.backgroundColor && [...document.querySelectorAll('#arena > div')].every(e => e.getBoundingClientRect().right <= innerWidth + 2); }); },
+  '92번: 화면의 말만으로 답이 하나로 정해지고 힌트와 같다': async () => {
+    const p = await open(92), seen = new Set();
+    for (let i = 0; i < 40; i++) {
+      await p.click('#retry'); const L = await p.evaluate(() => [...document.querySelectorAll('#arena > b.at')].map(e => e.textContent).filter(t => t.startsWith('“')));
+      const q = L.map((t, i) => { const m = /“(내가|(\d)번[이은]) (진짜|가짜)야/.exec(t); return [m[3] === '진짜', m[1] === '내가' ? i : m[2] - 1]; }), sol = [0, 1, 2].filter(t => q.every(([k, j], i) => (k === (j === t)) === (i === t)));
+      await p.click('#hint'); await p.click('#hm'); const h = await p.locator('.sheet p').last().textContent(); await p.click('#hx'); seen.add(L.join());
+      if (sol.length !== 1 || !h.includes(`진짜는 ${sol[0] + 1}번`)) return L.join(' ') + ' ' + h;
+    }
+    return seen.size > 5 || `문제가 ${seen.size}가지뿐`;
+  },
   '92번: 한 번 맞힌 것이 여러 판으로 세지지 않는다': async () => { const p = await open(92); await p.click('#hint'); await p.click('#hm'); const j = /진짜는 (.)번/.exec(await p.locator('.sheet p').last().textContent())[1] - 1; await p.click('#hx'); await p.evaluate(j => { const t = document.querySelectorAll('.g .thumb')[j]; t.focus(); const k = key => t.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); for (let i = 0; i < 55; i++) k('ArrowRight'); for (let i = 0; i < 6; i++) { k('ArrowLeft'); k('ArrowRight'); } }, j); await sleep(100); return await p.textContent('.count b') === '1/3'; },
 };
 let bad = 0;
