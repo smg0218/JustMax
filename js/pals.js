@@ -1,4 +1,5 @@
 // 마스코트(얼굴 달린 손잡이)와 고양이. 72번, 100번, 엔딩, 처음 화면이 같이 쓴다.
+import { tr } from './i18n.js';
 import { sfx } from './sound.js';
 
 const MOUTH = { flat: 'M18 40h16', sad: 'M17 43q9-9 18 0', smile: 'M16 37q10 11 20 0', open: 'M20 38h12v8H20z' };
@@ -10,16 +11,16 @@ export const box = full => `<svg viewBox="0 0 160 120" style="display:block;widt
 
 // 공식 이름. 고양이는 미니, 동그라미는 맥스(성은 저스트).
 // 맥스의 이름은 화면에 글로 적지 않는다. 처음 화면의 제목이 이름표다.
-const CAT_NAME = '미니';
+const CAT_NAME = tr('미니', 'Mini');
 const SAY = {
   face: {
-    name: '마스코트', tap: ['또 왔네요!', '오늘은 뭘 올릴까요?', `${CAT_NAME}는 상자를 무척 좋아해요.`, '저 말고 아래 걸 끌어 주세요.', '99에서 놓아준 거, 아직 기억해요.', '최대가 아니어도 괜찮아요. 농담이에요.', '간지러워요. 77번 친구한테 하세요.'],
-    pull: ['어어, 저는 이제 은퇴했어요.', '여기가 제 100이에요.', '끌려다니는 건 이제 당신 차례예요.', '아무리 끌어도 더 갈 데가 없어요.'],
-    called: ['네?', '저 부르셨어요?', '네, 듣고 있어요.', '이름이 너무 크게 적혀 있긴 해요.'], surname: ['그건 제 성이에요.', '성만 부르면 서운해요.'],
+    name: tr('마스코트', 'Mascot'), tap: [tr('또 왔네요!', 'You’re back!'), tr('오늘은 뭘 올릴까요?', 'What are we raising today?'), tr(`${CAT_NAME}는 상자를 무척 좋아해요.`, `${CAT_NAME} really loves boxes.`), tr('저 말고 아래 걸 끌어 주세요.', 'Drag the one below, not me.'), tr('99에서 놓아준 거, 아직 기억해요.', 'I still remember you letting go at 99.'), tr('최대가 아니어도 괜찮아요. 농담이에요.', 'Not at max? That’s fine. Kidding.'), tr('간지러워요. 77번 친구한테 하세요.', 'That tickles. Try stage 77 instead.')],
+    pull: [tr('어어, 저는 이제 은퇴했어요.', 'Whoa, I’m retired now.'), tr('여기가 제 100이에요.', 'This spot is my 100.'), tr('끌려다니는 건 이제 당신 차례예요.', 'Being dragged around is your job now.'), tr('아무리 끌어도 더 갈 데가 없어요.', 'Pull all you like. I’m already there.')],
+    called: [tr('네?', 'Yes?'), tr('저 부르셨어요?', 'You called?'), tr('네, 듣고 있어요.', 'Yes, I’m listening.'), tr('이름이 너무 크게 적혀 있긴 해요.', 'They did write my name rather large.')], surname: [tr('그건 제 성이에요.', 'That’s only half of me.'), tr('성만 부르면 서운해요.', 'Just... what?')],
   },
   cat: {
-    name: '상자 속 고양이', tap: ['야옹.', '(골골골골)', '야옹? (생선은 어디 있냐는 뜻)', '(상자가 아주 마음에 든다)', '(못 들은 척한다)'],
-    pull: ['(상자가 꿈쩍도 하지 않는다)', '야옹! (남의 집을 왜 끌어)', '(앞발로 바닥을 붙잡았다)', '하악. (이사 안 갑니다)'],
+    name: tr('상자 속 고양이', 'Cat in a box'), tap: [tr('야옹.', 'Meow.'), tr('(골골골골)', '(purrrrrr)'), tr('야옹? (생선은 어디 있냐는 뜻)', 'Meow? (Where is the fish?)'), tr('(상자가 아주 마음에 든다)', '(Very pleased with the box)'), tr('(못 들은 척한다)', '(Pretends not to hear)')],
+    pull: [tr('(상자가 꿈쩍도 하지 않는다)', '(The box does not budge)'), tr('야옹! (남의 집을 왜 끌어)', 'Meow! (Hands off my house)'), tr('(앞발로 바닥을 붙잡았다)', '(Grips the floor with both paws)'), tr('하악. (이사 안 갑니다)', 'Hiss. (Not moving out)')],
   },
 };
 // 100번을 깬 사람의 처음 화면에 사는 둘. 누르면 말하고, 끌면 버틴다.

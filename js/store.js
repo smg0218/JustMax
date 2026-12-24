@@ -1,10 +1,10 @@
 const KEY = 'justmax.v1';
-const fresh = () => ({ cleared: [], skipped: [], extra: false, muted: false });
+const fresh = () => ({ cleared: [], skipped: [], extra: false, muted: false, lang: 'ko' });
 const nums = a => Array.isArray(a) ? [...new Set(a.filter(n => Number.isInteger(n) && n >= 1 && n <= 100))] : [];
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
-    if (d && typeof d === 'object') return { cleared: nums(d.cleared), skipped: nums(d.skipped), extra: !!d.extra, muted: !!d.muted };
+    if (d && typeof d === 'object') return { cleared: nums(d.cleared), skipped: nums(d.skipped), extra: !!d.extra, muted: !!d.muted, lang: d.lang === 'en' ? 'en' : 'ko' };
   } catch { /* 저장소가 막혀 있거나 깨졌으면 지금 값을 쓴다 */ }
 }
 let data = load() || fresh();
@@ -26,5 +26,8 @@ export const store = {
   set extra(v) { change(d => { d.extra = v; }); },
   get muted() { return data.muted; },
   set muted(m) { change(d => { d.muted = m; }); },
+  get lang() { return data.lang; },
+  set lang(l) { change(d => { d.lang = l; }); },
+  kept: l => load()?.lang === l, // 정말 저장됐는지
   reset() { change(d => { d.cleared = []; d.skipped = []; d.extra = false; }); },
 };

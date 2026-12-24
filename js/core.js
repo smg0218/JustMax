@@ -1,4 +1,5 @@
 // 게임 엔진: Stage(한 판의 무대)와 Gauge(슬라이더). 스테이지 파일은 Stage API만 쓴다.
+import { tr } from './i18n.js';
 import { sfx } from './sound.js';
 
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -8,7 +9,7 @@ const RAD = Math.PI / 180;
 export class Gauge {
   constructor(stage, o = {}) {
     this.stage = stage;
-    this.o = o = { x: 50, y: 55, len: .7, angle: 0, min: 0, max: 100, value: o.min ?? 0, size: 54, goal: true, label: '게이지', ...o };
+    this.o = o = { x: 50, y: 55, len: .7, angle: 0, min: 0, max: 100, value: o.min ?? 0, size: 54, goal: true, label: tr('게이지', 'Gauge'), ...o };
     this.min = o.min; this.max = o.max; this.v = o.value; this.angle = o.angle; this.scale = 1;
     this.dragging = false;
     // 좁은 화면에서 손잡이가 화면 밖으로 나가지 않게 한다
@@ -147,7 +148,7 @@ export class Stage {
     const n = this.goals.filter(f => f()).length, t = `${n}/${this.goals.length}`;
     if (t !== this.shown) {
       this.counterEl.querySelector('b').textContent = this.shown = t;
-      this.counterEl.setAttribute('aria-label', `최대가 된 것 ${this.goals.length}개 중 ${n}개`);
+      this.counterEl.setAttribute('aria-label', tr(`최대가 된 것 ${this.goals.length}개 중 ${n}개`, `${n} of ${this.goals.length} at max`));
     }
     if (n === this.goals.length) { this.done = true; sfx.win(); this.onWin(); }
   }
