@@ -86,6 +86,14 @@ const T = {
     const seen = new Set(); for (let i = 0; i < 20 && seen.size < 3; i++) { const p = await open(72); const [x] = await p.at(p.getByText('빈 상자')); if (seen.has(x)) { await p.context().close(); continue; } seen.add(x); await p.getByText('빈 상자').click(); await sleep(700); await p.pull(0); if (!await p.won()) return '상자 위치 ' + x; await p.context().close(); }
     const p = await open(72); await p.getByText('생선').click(); await sleep(500); await p.pull(0); return await p.val(0) <= 30;
   },
+  '72번: 한 손가락으로 고양이를 들고 있어도 통과되지 않는다': async () => {
+    const p = await open(72, { w: 412, h: 785, touch: true }), c = await p.context().newCDPSession(p), [cx, cy] = await p.at('#arena > .dragme'), [gx, gy] = await p.at('.g .thumb');
+    const t = (type, ...pts) => c.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) });
+    await t('touchStart', [cx, cy, 1]); for (let i = 1; i <= 8; i++) { await t('touchMove', [cx, cy + 30 * i, 1]); await sleep(10); }
+    const cat = [cx, cy + 240, 1]; if ((await p.at('#arena > .dragme'))[1] < cy + 150) return '고양이가 들리지 않음';
+    await t('touchStart', cat, [gx, gy, 2]); for (let i = 1; i <= 15; i++) { await t('touchMove', cat, [gx + (408 - gx) * i / 15, gy, 2]); await sleep(10); }
+    const v = await p.val(0); await t('touchEnd'); return !await p.won() && v === 30 || `값 ${v}`;
+  },
   '75번: 동작 줄이기에서도 컵이 움직여 보이고, 힌트를 열면 멈춘다': async () => {
     const p = await open(75); await p.emulateMedia({ reducedMotion: 'reduce' }); const pos = () => p.evaluate(() => [...document.querySelectorAll('[aria-label="컵"]')].map(c => Math.round(c.getBoundingClientRect().x)).join()), seen = new Set(); for (let i = 0; i < 60; i++) { seen.add(await pos()); await sleep(40); }
     await p.click('#hint'); await sleep(500); const a = await pos(); await sleep(1200); return seen.size > 8 && a === await pos() || `배치 ${seen.size}가지`;

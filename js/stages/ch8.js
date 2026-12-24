@@ -24,10 +24,10 @@ export default [
     } },
 
   { title: '고양이', sub: '자리를 잡았습니다. 비켜 줄 생각은 없어 보입니다.', win: '고양이는 결국 상자를 이기지 못합니다.',
-    hints: ['밀어도 돌아옵니다. 고양이가 스스로 가고 싶어 할 만한 것을 주세요.', '생선도 장난감도 잠깐뿐입니다. 비싼 것 말고 빈 상자를 누르세요.'],
+    hints: ['밀어도 돌아오고, 들고 있어도 놓아주지 않습니다. 고양이가 스스로 가고 싶어 할 만한 것을 주세요.', '생선도 장난감도 잠깐뿐입니다. 비싼 것 말고 빈 상자를 누르세요.'],
     setup(s) {
       let x = 50, y = 42, tx = 50, ty = 42, stay = 0, home = true, drag = false, boxed = false;
-      const g = s.gauge({ y: 48, len: .82, filter: (v, d, g) => { if (!boxed && !drag) { if (g.v < 50 && v > 30) { if (!g.t || performance.now() - g.t > 2500) { g.t = performance.now(); s.toast('야옹. (비키지 않음)'); } return Math.max(g.v, 30); } } return v; } });
+      const g = s.gauge({ y: 48, len: .82, filter: (v, d, g) => { if (!boxed) { if (g.v < 50 && v > 30) { if (!g.t || performance.now() - g.t > 2500) { g.t = performance.now(); s.toast(drag ? '야옹. (들려서도 앞발로 붙잡는 중)' : '야옹. (비키지 않음)'); } return Math.max(g.v, 30); } } return v; } });
       const c = css(s.el('div', 'at', { x, y, html: CAT }), 'width:min(26%,130px);z-index:5;cursor:grab');
       s.drag(c, { start: () => { drag = true; }, move: (_, d) => { x = clamp(x + d.x / s.W * 100, 12, 88); y = clamp(y + d.y / s.H * 100, 26, 90); }, end: () => { drag = false; if (home) s.toast('돌아옵니다. 고양이니까요.'); } });
       const T = [['생선', '다 먹었습니다.', 1], ['장난감', '3초 만에 질렸습니다.', 1], ['빈 상자', '', 0]];
