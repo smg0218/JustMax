@@ -50,6 +50,17 @@ const T = {
   '28번: Esc로 힌트를 닫아도 처음부터가 되지 않아야 한다': async () => { const p = await open(28); await sleep(2500); await p.click('#hint'); await sleep(350); await p.click('.sheet p'); const a = await p.val(0); await p.keyboard.press('Escape'); await sleep(100); return a > 5 && await p.val(0) >= a; },
   '33번: 한계를 넘겨 기울였다 돌아오면 수평이어야 한다': async () => { const p = await open(33); await p.mouse.move(900, 460); await p.mouse.down(); await p.mouse.move(900, 760, { steps: 5 }); await p.mouse.move(900, 460, { steps: 5 }); await sleep(60); const r = await p.evaluate(() => document.querySelector('#arena > .at').style.rotate); await p.mouse.up(); return Math.abs(parseFloat(r)) < .5 || r; },
   '50번: 버전 숫자를 잡아도 크게 튀지 않아야 한다': async () => { const p = await open(50, { w: 390, h: 700 }); const [x, y] = await p.at('b.scrub'); await p.mouse.move(x, y); await p.mouse.down(); let m = 0; for (let i = 0; i < 12; i++) { m = Math.max(m, Math.abs((await p.at('b.scrub'))[0] - x)); await sleep(12); } return m < 8 || m; },
+  '40번: 게임판을 누른 쪽으로, 한글 상태의 WASD로도 움직여야 한다': async () => {
+    const p = await open(40, { w: 390, h: 700, touch: true }), [x, y, w] = await p.at('canvas'), d = w * .35;
+    // 머리(흰 눈이 있는 칸)의 위치
+    const head = () => p.evaluate(() => { const g = document.querySelector('canvas').getContext('2d'); for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) if (g.getImageData(x * 40 + 13, y * 40 + 15, 1, 1).data[0] > 240) return [x, y]; });
+    const went = async act => { const a = await head(); await act(); await sleep(420); const b = await head(), f = i => { const v = (b[i] - a[i] + 13) % 13; return v > 6 ? v - 13 : v; }; return [f(0), f(1)]; };
+    const tap = (dx, dy) => () => p.touchscreen.tap(x + dx * d, y + dy * d);
+    const key = (code, k) => () => p.evaluate(([code, key]) => { window.dispatchEvent(new KeyboardEvent('keydown', { code, key, cancelable: true })); }, [code, k]);
+    for (const [name, act, i, sign] of [['위 터치', tap(0, -1), 1, -1], ['왼쪽 터치', tap(-1, 0), 0, -1], ['아래 터치', tap(0, 1), 1, 1], ['오른쪽 터치', tap(1, 0), 0, 1], ['ㅈ', key('KeyW', 'ㅈ'), 1, -1], ['ㅁ', key('KeyA', 'ㅁ'), 0, -1], ['ㄴ', key('KeyS', 'ㄴ'), 1, 1], ['D', key('KeyD', 'D'), 0, 1]])
+      { const m = await went(act); if (Math.sign(m[i]) !== sign) return `${name}: ${m}`; }
+    return true;
+  },
   '제목 글꼴에 게임이 쓰는 한글이 모두 들어 있어야 한다': async () => {
     const p = await open(1);
     return p.evaluate(async () => {

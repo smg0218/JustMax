@@ -203,7 +203,7 @@ export class Stage {
       e.preventDefault(); busy = true;
       const ac = new AbortController(), opt = { signal: ac.signal };
       this.signal.addEventListener('abort', () => ac.abort(), { once: true });
-      const fin = ev => { if (ev.pointerId !== undefined && ev.pointerId !== e.pointerId) return; ac.abort(); busy = false; if (!this.done) end?.(last); };
+      const fin = ev => { if (ev.pointerId !== undefined && ev.pointerId !== e.pointerId) return; ac.abort(); busy = false; if (!this.done) end?.(last, ev); };
       window.addEventListener('pointermove', ev => {
         if (ev.pointerId !== e.pointerId || this.done) return;
         const p = this.pos(ev);

@@ -199,7 +199,7 @@ export default [
     } },
 
   { title: '뱀', sub: '길이도 수치입니다. 15까지 기르세요.',
-    hints: ['화면을 밀거나 방향키, 아래 버튼으로 움직입니다. 벽은 뚫고 지나갑니다.', '자기 몸에만 부딪히지 않으면 됩니다. 크게 빙 돌아서 먹으세요.'],
+    hints: ['게임판의 가고 싶은 쪽을 누르거나 화면을 미세요. 방향키, WASD, 아래 버튼도 됩니다. 벽은 뚫고 지나갑니다.', '자기 몸에만 부딪히지 않으면 됩니다. 크게 빙 돌아서 먹으세요.'],
     setup(s) {
       const N = 13, c = s.el('canvas', 'at', { x: 50, y: 49 }), x = c.getContext('2d'); c.width = c.height = N * 40;
       c.style.cssText += ';width:min(var(--vw)*82,var(--vh)*48,440px);aspect-ratio:1;border-radius:14px;background:var(--track)';
@@ -209,10 +209,26 @@ export default [
       const put = () => { do food = [r() * N | 0, r() * N | 0]; while (body.some(b => b[0] === food[0] && b[1] === food[1])); };
       const init = () => { body = [[5, 6], [4, 6], [3, 6]]; dir = [1, 0]; q = []; go = false; put(); g.set(3); };
       const turn = (dx, dy) => { const l = q[q.length - 1] || dir; if ((l[0] === -dx && l[1] === -dy)) return; go = true; if (q.length < 3 && !(l[0] === dx && l[1] === dy)) q.push([dx, dy]); };
-      const K = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
-      s.on(window, 'keydown', e => { const d = K[e.key]; if (d) { e.preventDefault(); turn(...d); } });
-      let o; s.drag(s.root, { start: p => { o = p; }, move: p => { const dx = p.x - o.x, dy = p.y - o.y; if (Math.max(Math.abs(dx), Math.abs(dy)) > 24) { Math.abs(dx) > Math.abs(dy) ? turn(Math.sign(dx), 0) : turn(0, Math.sign(dy)); o = p; } } });
-      [['←', -1, 0], ['↑', 0, -1], ['↓', 0, 1], ['→', 1, 0]].forEach(([text, dx, dy], i) => { const b = s.el('button', 'pbtn', { x: 20 + i * 20, y: 85, text }); b.style.cssText += ';padding:0;width:18%;height:44px'; s.on(b, 'pointerdown', e => { e.stopPropagation(); turn(dx, dy); }); });
+      // 글자(e.key) 대신 자판 위치(e.code)로 봐야 한글 입력 상태나 Caps Lock에서도 WASD가 먹는다
+      const K = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
+      s.on(window, 'keydown', e => { const d = !e.ctrlKey && !e.metaKey && !e.altKey && (K[e.code] || K[e.key]); if (d) { e.preventDefault(); turn(...d); } });
+      const tri = deg => `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="display:block;margin:auto;rotate:${deg}deg"><path d="M12 4 22 20H2z" fill="currentColor"/></svg>`;
+      const DIRS = [['왼쪽', -1, 0, 270], ['위', 0, -1, 0], ['아래', 0, 1, 180], ['오른쪽', 1, 0, 90]];
+      // 게임판의 위, 아래, 왼쪽, 오른쪽을 누르면 그쪽으로 간다. 가장자리의 옅은 화살표가 그 표시다.
+      const pad = s.el('div', 'at', { x: 50, y: 49 }); pad.style.cssText += ';width:min(var(--vw)*82,var(--vh)*48,440px);aspect-ratio:1;pointer-events:none';
+      const marks = DIRS.map(([, dx, dy, deg]) => { const m = s.el('div', 'at', { x: 50 + dx * 43, y: 50 + dy * 43, html: tri(deg) }, pad); m.style.opacity = .22; return m; });
+      const tap = p => {
+        const o = c.getBoundingClientRect(), r = s.root.getBoundingClientRect(), dx = p.x - (o.left - r.left + o.width / 2) / s.u, dy = p.y - (o.top - r.top + o.height / 2) / s.u;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
+        const d = Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
+        turn(...d); marks[DIRS.findIndex(([, a, b]) => a === d[0] && b === d[1])].animate?.([{ opacity: .9 }, { opacity: .22 }], 300);
+      };
+      let o, swiped; s.drag(s.root, {
+        start: p => { o = p; swiped = false; },
+        move: p => { const dx = p.x - o.x, dy = p.y - o.y; if (Math.max(Math.abs(dx), Math.abs(dy)) > 24) { swiped = true; Math.abs(dx) > Math.abs(dy) ? turn(Math.sign(dx), 0) : turn(0, Math.sign(dy)); o = p; } },
+        end: (p, e) => { if (!swiped && e.type === 'pointerup') tap(o); },
+      });
+      DIRS.forEach(([name, dx, dy, deg], i) => { const b = s.el('button', 'pbtn', { x: 20 + i * 20, y: 85, html: tri(deg) }); b.setAttribute('aria-label', name); b.style.cssText += ';padding:0;width:18%;height:44px'; s.on(b, 'pointerdown', e => { e.stopPropagation(); turn(dx, dy); }); });
       const draw = () => {
         const ink = col('--ink') || '#2a1600'; x.clearRect(0, 0, 999, 999); x.fillStyle = col('--fill') || '#e0186c'; x.beginPath(); x.arc(food[0] * 40 + 20, food[1] * 40 + 20, 15, 0, 7); x.fill();
         body.forEach((b, i) => { x.fillStyle = ink; x.beginPath(); if (x.roundRect) x.roundRect(b[0] * 40 + 2, b[1] * 40 + 2, 36, 36, i ? 8 : 16); else x.rect(b[0] * 40 + 2, b[1] * 40 + 2, 36, 36); x.fill(); });
