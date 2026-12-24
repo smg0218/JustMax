@@ -1,9 +1,10 @@
-// 50개 스테이지를 실제 마우스 입력으로 전부 푸는 회귀 테스트.
+// 100개 스테이지를 실제 마우스 입력으로 전부 푸는 회귀 테스트.
 // 사용법: node tests/solve.mjs [스테이지번호 …]   (SIZE=390x700 처럼 화면 크기 지정 가능)
 import { createRequire } from 'node:module';
 import { cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { serve } from './server.mjs';
+import S2 from './solve2.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const only = process.argv.slice(2).map(Number);
@@ -113,18 +114,20 @@ const S = {
   50: async k => { await k.pull(0); for (let i = 0; i < 7; i++) { const b = await k.box(k.page.locator('#arena span.scrub').nth(i)); await k.line(b.x, b.y + 20, b.x, b.y - 110 * k.U); } const v = await k.box('b.scrub'); await k.line(v.x, v.y, v.x, v.y - 145 * k.U, 20); await k.pull(0); },
 };
 
+Object.assign(S, S2);
+
 // 작업을 여러 창에 나눠 동시에 돌린다
-const jobs = sizes.flatMap(([w, h]) => [...(only.length ? [] : [0]), ...(only.length ? only : Object.keys(S).map(Number))].map(n => ({ w, h, n })));
+const jobs = sizes.flatMap(([w, h]) => [...(only.length ? [] : [0, 0.5]), ...(only.length ? only : Object.keys(S).map(Number))].map(n => ({ w, h, n })));
 const fails = [];
 async function run({ w, h, n }, retry = false) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, ...(process.env.TOUCH && !process.env.ENGINE && { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }) });
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
-  await ctx.addInitScript(() => { if (!localStorage['justmax.v1']) localStorage['justmax.v1'] = JSON.stringify({ cleared: [], skipped: [...Array(50)].map((_, i) => i + 1), muted: true }); });
+  await ctx.addInitScript(() => { if (!localStorage['justmax.v1']) localStorage['justmax.v1'] = JSON.stringify({ cleared: [], skipped: [...Array(100)].map((_, i) => i + 1), extra: true, muted: true }); });
   const page = await ctx.newPage();
   if (process.env.TOUCH && !process.env.ENGINE) { // 안드로이드 크롬처럼 마우스 대신 손가락으로
     const c = await ctx.newCDPSession(page); let x = 0, y = 0, d = false;
     const t = type => c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-    page.mouse.move = async (X, Y, { steps = 1 } = {}) => { const a = x, b = y; for (let i = 1; i <= steps; i++) { x = a + (X - a) * i / steps; y = b + (Y - b) * i / steps; if (d) await t('touchMove'); } };
+    page.mouse.move = async (X, Y, { steps = 1 } = {}) => { const a = x, b = y; for (let i = 1; i <= steps; i++) { x = a + (X - a) * i / steps; y = b + (Y - b) * i / steps; if (d) { await t('touchMove'); } } };
     page.mouse.down = async () => { d = true; await t('touchStart'); }; page.mouse.up = async () => { d = false; await t('touchEnd'); };
   }
   const errs = [], k = kit(page), t = Date.now();
@@ -133,7 +136,10 @@ async function run({ w, h, n }, retry = false) {
   let err = '';
   try {
     if (n === 0) { await page.goto(srv.url); await page.waitForSelector('.g'); await k.pull(0); await page.waitForSelector('.tiles'); }
-    else {
+    else if (n === .5) { // 50번을 깬 뒤의 처음 화면: 두 번째 게이지로 51~100을 연다
+      await page.goto(srv.url + '#stages'); await page.evaluate(() => { localStorage['justmax.v1'] = JSON.stringify({ cleared: [50], skipped: [], muted: true }); location.hash = '#home'; location.reload(); });
+      await sleep(300); await page.waitForSelector('.g.more'); await k.pull(1); await page.waitForSelector('[data-n="51"]:not([disabled])');
+    } else {
       await page.goto(srv.url + '#stage-' + n); await page.waitForSelector('#arena .head'); await sleep(150);
       if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/${w}-${String(n).padStart(2, '0')}.png` });
       k.U = await page.evaluate(() => +getComputedStyle(document.documentElement).getPropertyValue('--u') || 1);

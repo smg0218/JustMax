@@ -9,7 +9,7 @@ async function open(n, { w = 1100, h = 800, hz, touch } = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: !!touch });
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   await ctx.addInitScript(({ hz }) => {
-    localStorage['justmax.v1'] ??= JSON.stringify({ cleared: [], skipped: [...Array(50)].map((_, i) => i + 1), muted: true });
+    localStorage['justmax.v1'] ??= JSON.stringify({ cleared: [], skipped: [...Array(100)].map((_, i) => i + 1), extra: true, muted: true });
     if (hz) { window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 1000 / hz); window.cancelAnimationFrame = clearTimeout; }
   }, { hz });
   const p = await ctx.newPage(); await p.goto(srv.url + '#stage-' + n); await p.waitForSelector('#arena .head'); await sleep(120);
@@ -64,7 +64,7 @@ const T = {
   '제목 글꼴에 게임이 쓰는 한글이 모두 들어 있어야 한다': async () => {
     const p = await open(1);
     return p.evaluate(async () => {
-      const src = (await Promise.all(['index.html', 'js/app.js', 'js/core.js', ...[1, 2, 3, 4, 5].map(i => `js/stages/ch${i}.js`)].map(f => fetch(f).then(r => r.text())))).join('');
+      const src = (await Promise.all(['index.html', 'js/app.js', 'js/core.js', 'js/stages/lib.js', ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => `js/stages/ch${i}.js`)].map(f => fetch(f).then(r => r.text())))).join('');
       await document.fonts.load('40px "Black Han Sans"', '가'); const c = document.createElement('canvas').getContext('2d');
       const w = (f, t) => { c.font = `40px "Black Han Sans",${f}`; return c.measureText(t).width; };
       // 글꼴에 없는 글자는 뒤에 적은 대체 글꼴에 따라 폭이 달라지거나, 빈 글자와 모양이 같다
@@ -74,6 +74,25 @@ const T = {
     });
   },
   '키보드로 힌트를 닫으면 힌트 버튼으로 돌아와야 한다': async () => { const p = await open(1); await p.locator('#hint').focus(); await p.keyboard.press('Enter'); await p.keyboard.press('Escape'); return p.evaluate(() => document.activeElement.id === 'hint'); },
+  // ---- 1.2.0 ----
+  '51번부터는 두 번째 게이지를 올려야 열린다': async () => {
+    const p = await open(1), set = d => p.evaluate(d => { localStorage['justmax.v1'] = JSON.stringify(d); }, d), go = async h => { await p.goto('about:blank'); await p.goto(srv.url + h); await sleep(200); return p.evaluate(() => [document.body.dataset.screen, document.querySelectorAll('.g').length].join()); };
+    await p.context().addInitScript(() => {}); await set({ cleared: [], skipped: [...Array(49)].map((_, i) => i + 1), muted: true });
+    const a = [await go(''), await go('#stage-51'), await go('#stages-2')]; await set({ cleared: [50], skipped: [], muted: true }); a.push(await go(''), await go('#stage-51'));
+    await go(''); await p.pull(1); await sleep(900); a.push(await p.evaluate(() => location.hash), await go('#stage-51')); await go('#stages'); await p.click('#wipe'); await sleep(600); await p.click('#wipe'); a.push(await go('#stage-51'));
+    return a.join(' ') === 'home,1 list,0 list,0 home,2 list,0 #stages-2 play,1 list,0' || a.join(' ');
+  },
+  '72번: 상자가 어디에 있어도 풀리고, 생선으로는 안 풀린다': async () => {
+    const seen = new Set(); for (let i = 0; i < 20 && seen.size < 3; i++) { const p = await open(72); const [x] = await p.at(p.getByText('빈 상자')); if (seen.has(x)) { await p.context().close(); continue; } seen.add(x); await p.getByText('빈 상자').click(); await sleep(700); await p.pull(0); if (!await p.won()) return '상자 위치 ' + x; await p.context().close(); }
+    const p = await open(72); await p.getByText('생선').click(); await sleep(500); await p.pull(0); return await p.val(0) <= 30;
+  },
+  '75번: 동작 줄이기에서도 컵이 움직여 보이고, 힌트를 열면 멈춘다': async () => {
+    const p = await open(75); await p.emulateMedia({ reducedMotion: 'reduce' }); const pos = () => p.evaluate(() => [...document.querySelectorAll('[aria-label="컵"]')].map(c => Math.round(c.getBoundingClientRect().x)).join()), seen = new Set(); for (let i = 0; i < 60; i++) { seen.add(await pos()); await sleep(40); }
+    await p.click('#hint'); await sleep(500); const a = await pos(); await sleep(1200); return seen.size > 8 && a === await pos() || `배치 ${seen.size}가지`;
+  },
+  '80번: 자릿수를 사지 않으면 끝나지 않는다': async () => { const p = await open(80), hit = async (t, n) => { for (let i = 0; i < n; i++) await p.evaluate(t => [...document.querySelectorAll('#arena .pbtn')].find(b => b.textContent.startsWith(t)).click(), t); }; for (const n of [10, 10, 10, 16, 19]) { await hit('+', n); await hit('강화', 1); } await hit('+', 9); await sleep(150); return !await p.won(); },
+  '89번: 접시가 제자리에 있고 오른쪽 공의 번호가 보인다': async () => { const p = await open(89, { w: 390, h: 700 }), b = p.locator('.cell').first(); await b.click(); await b.click(); await sleep(500); return p.evaluate(() => { const c = getComputedStyle(document.querySelector('.cell')); return c.color !== c.backgroundColor && [...document.querySelectorAll('#arena > div')].every(e => e.getBoundingClientRect().right <= innerWidth + 2); }); },
+  '92번: 한 번 맞힌 것이 여러 판으로 세지지 않는다': async () => { const p = await open(92); await p.click('#hint'); await p.click('#hm'); const j = /진짜는 (.)번/.exec(await p.locator('.sheet p').last().textContent())[1] - 1; await p.click('#hx'); await p.evaluate(j => { const t = document.querySelectorAll('.g .thumb')[j]; t.focus(); const k = key => t.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); for (let i = 0; i < 55; i++) k('ArrowRight'); for (let i = 0; i < 6; i++) { k('ArrowLeft'); k('ArrowRight'); } }, j); await sleep(100); return await p.textContent('.count b') === '1/3'; },
 };
 let bad = 0;
 const names = Object.keys(T);

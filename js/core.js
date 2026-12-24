@@ -115,7 +115,7 @@ export class Stage {
   constructor({ root, title, sub, counter, def }) {
     Object.assign(this, { root, title, subEl: sub, counterEl: counter, def });
     this.ac = new AbortController(); this.signal = this.ac.signal;
-    this.goals = []; this.ticks = []; this.timers = new Set(); this.done = false;
+    this.goals = []; this.ticks = []; this.timers = []; this.done = false;
     this.measure();
     this.ro = new ResizeObserver(() => this.measure()); this.ro.observe(root);
   }
@@ -133,7 +133,8 @@ export class Stage {
     let last = performance.now();
     const loop = now => {
       if (this.signal.aborted) return;
-      const dt = Math.min(.05, (now - last) / 1000); last = now;
+      const real = Math.min(250, now - last), dt = Math.min(.05, real / 1000); last = now;
+      if (!this.done && !this.paused) this.runTimers(real);
       if (!this.done && !this.paused) { for (const f of this.ticks) f(dt, now); this.check(); }
       this.raf = requestAnimationFrame(loop);
     };
@@ -151,7 +152,7 @@ export class Stage {
   }
   destroy() {
     this.ac.abort(); this.ro.disconnect(); cancelAnimationFrame(this.raf);
-    this.timers.forEach(clearTimeout);
+    this.timers = [];
   }
   // ---- 스테이지가 쓰는 도구 ----
   goal(fn) { this.goals.push(fn); }
@@ -172,7 +173,14 @@ export class Stage {
     this.paused = on; this.root.inert = on;
     if (back) back.focus({ preventScroll: true });
   }
-  after(ms, fn) { const id = setTimeout(() => { this.timers.delete(id); if (!this.done) fn(); }, ms); this.timers.add(id); return id; }
+  // 힌트를 열어 둔 동안에는 예약한 일도 같이 멈춘다
+  after(ms, fn) { this.timers.push({ ms, fn }); }
+  runTimers(ms) {
+    for (const t of this.timers) t.ms -= ms;
+    const due = this.timers.filter(t => t.ms <= 0).sort((a, b) => a.ms - b.ms);
+    this.timers = this.timers.filter(t => t.ms > 0);
+    for (const t of due) if (!this.done && !this.signal.aborted) t.fn();
+  }
   el(tag, cls = '', { x, y, html, text } = {}, parent = this.root) {
     const e = document.createElement(tag);
     if (tag === 'button') e.type = 'button';

@@ -1,4 +1,4 @@
-// 해상도별로 50개 스테이지·홈·목록의 잘림과 겹침을 좌표로 검사한다. 사용법: node tests/layout.mjs
+// 해상도별로 100개 스테이지·홈·목록의 잘림과 겹침을 좌표로 검사한다. 사용법: node tests/layout.mjs
 // SHOT=폴더 를 주면 스크린샷도 저장한다.
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -32,9 +32,9 @@ const check = () => {
 await Promise.all([0, 1, 2, 3].map(async () => {
   while (jobs.length) {
     const [name, [w, h]] = jobs.shift(), ctx = await browser.newContext({ viewport: { width: w, height: h } }), res = {};
-    await ctx.addInitScript(() => { localStorage['justmax.v1'] = JSON.stringify({ cleared: [], skipped: [...Array(50)].map((_, i) => i + 1), muted: true }); });
+    await ctx.addInitScript(() => { localStorage['justmax.v1'] = JSON.stringify({ cleared: [50], skipped: [...Array(100)].map((_, i) => i + 1), extra: true, muted: true }); });
     const p = await ctx.newPage();
-    for (const s of ['home', 'stages', ...[...Array(50)].map((_, i) => 'stage-' + (i + 1))]) {
+    for (const s of ['home', 'stages', 'stages-2', ...[...Array(100)].map((_, i) => 'stage-' + (i + 1))]) {
       await p.goto(srv.url + '#' + s); if (s === 'home') await p.evaluate(() => document.fonts.ready);
       await p.waitForTimeout(90); const r = await p.evaluate(check); if (r.length) res[s] = r;
       if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/L-${w}x${h}-${s}.png` });
