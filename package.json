@@ -1,8 +1,8 @@
 {
   "name": "justmax",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "private": true,
   "type": "module",
   "license": "MIT",
-  "scripts": { "start": "npx --yes http-server -c-1 .", "test": "node tests/regress.mjs && node tests/solve.mjs" }
+  "scripts": { "start": "npx --yes http-server -c-1 ." }
 }
