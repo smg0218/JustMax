@@ -54,6 +54,8 @@ a{color:inherit}
 .home .arena{position:absolute;inset:0;max-width:none;height:auto;min-height:0;pointer-events:none}
 .top .nav{display:flex;gap:8px 20px}
 .home .foot{display:flex;justify-content:space-between;align-items:center;gap:16px;font-weight:600}
+.home .foot .nav{display:flex;align-items:center;gap:18px}
+.home .lang{padding:0;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .home .foot a{padding:10px 0}
 .home .g .track{box-shadow:0 0 0 4px var(--on)}
 .home .g:not(.more) .lo{display:none}
@@ -82,6 +84,7 @@ a{color:inherit}
 .tile.now{box-shadow:0 0 0 4px var(--ink)}
 .tile:disabled{opacity:.5;cursor:not-allowed}
 .tile small{display:block;font:600 13px/1.4 var(--text)}
+:lang(en) .tile small{font-size:12px}
 .btm{background:#111;color:#fff;padding:24px max(16px,calc(50vw/var(--u) - 600px)) 40px;display:flex;gap:12px 24px;flex-wrap:wrap;align-items:center}
 .btm button{text-decoration:underline;padding:0}
 
@@ -166,5 +169,7 @@ canvas{touch-action:none}
 .end100 b{display:block;height:100%;border-radius:99px;background:var(--bg);animation:fillup .7s both}
 .end100 i:nth-child(1) b{animation-delay:0.12s}.end100 i:nth-child(2) b{animation-delay:0.24s}.end100 i:nth-child(3) b{animation-delay:0.36s}.end100 i:nth-child(4) b{animation-delay:0.48s}.end100 i:nth-child(5) b{animation-delay:0.60s}.end100 i:nth-child(6) b{animation-delay:0.72s}.end100 i:nth-child(7) b{animation-delay:0.84s}.end100 i:nth-child(8) b{animation-delay:0.96s}.end100 i:nth-child(9) b{animation-delay:1.08s}.end100 i:nth-child(10) b{animation-delay:1.20s}
 @keyframes fillup{from{width:0}}
-@media(max-width:480px){.hud{gap:6px;padding-inline:8px}.count{font-size:17px}}
+@media(max-width:480px){.hud{gap:6px;padding-inline:8px}.count{font-size:17px}
+  :lang(en) .hud{gap:5px}:lang(en) .hud button{font-size:14.5px;padding:0 9px}}
+@media(max-width:350px){:lang(en) .hud button{font-size:13.5px;padding:0 7px}:lang(en) .count{min-width:86px;padding:0 9px;font-size:15.5px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}

@@ -1,11 +1,12 @@
 // 51번부터 쓰는 공용 도구
+import { tr } from '../i18n.js';
 import { clamp } from '../core.js';
 
 export const css = (e, t) => { e.style.cssText += ';' + t; return e; };
 export const label = (s, x, y, html, c = '', parent) => css(s.el('b', '', { x, y, html }, parent), 'text-align:center;line-height:1.35;pointer-events:none;' + c);
 export const btn = (s, x, y, html, fn, c = '', parent) => { const b = css(s.el('button', 'pbtn', { x: x ?? undefined, y, html }, parent), c); s.on(b, 'click', () => fn(b)); return b; };
 // 손댈 수 없는 진행 막대
-export const bar = (s, o) => s.gauge({ readonly: true, ends: ['', ''], size: 40, len: .76, y: 94, label: '진행', ...o });
+export const bar = (s, o) => s.gauge({ readonly: true, ends: ['', ''], size: 40, len: .76, y: 94, label: tr('진행', 'Progress'), ...o });
 export const pick = a => a[Math.random() * a.length | 0];
 export const dist = (s, a, b) => Math.hypot((a.x - b.x) / 100 * s.W, (a.y - b.y) / 100 * s.H);
 // 자유롭게 끌고 다니는 물건. 좌표는 무대 기준 %.
